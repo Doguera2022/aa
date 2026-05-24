@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Monte Certo Pro</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,900&display=swap');
+:root{
+  --laranja:#FF6A00;--laranja2:#FF9A3C;
+  --fundo:#080808;--card:#111;--card2:#181818;
+  --borda:#252525;--borda2:#303030;
+  --texto:#F2F2F2;--muted:#555;--muted2:#888;
+  --verde:#00D97E;--verm:#FF4757;--azul:#4ECDC4;--roxo:#A855F7;--amarelo:#FFD60A;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'DM Sans',sans-serif;background:var(--fundo);color:var(--texto);min-height:100vh;overflow-x:hidden}
+
+.tela{width:100%;max-width:480px;margin:0 auto;min-height:100vh;display:none;flex-direction:column;padding-bottom:2rem}
+.tela.ativo{display:flex}
+
+/* TOP BAR */
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:1.3rem 1.4rem 0;margin-bottom:1.4rem}
+.logo{font-size:20px;font-weight:900;letter-spacing:-.5px}
+.logo em{color:var(--laranja);font-style:normal}
+.pill{background:var(--card2);border:1px solid var(--borda);border-radius:20px;padding:5px 13px;font-size:11px;font-weight:700;color:var(--muted2)}
+.pill b{color:var(--laranja)}
+
+/* MIC */
+.mic-area{display:flex;flex-direction:column;align-items:center;padding:0 1.4rem 1.2rem}
+.mic-outer{width:140px;height:140px;border-radius:50%;position:relative;cursor:pointer;user-select:none;transition:transform .12s}
+.mic-outer:active{transform:scale(.95)}
+.mic-spin{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--laranja) 0deg,var(--laranja2) 90deg,transparent 120deg,transparent 360deg);opacity:0;transition:opacity .4s}
+.mic-outer.on .mic-spin{opacity:1;animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mic-inner{position:absolute;inset:4px;border-radius:50%;background:var(--card2);border:1.5px solid var(--borda2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:background .3s,border-color .3s}
+.mic-outer.on   .mic-inner{background:rgba(255,106,0,.09);border-color:var(--laranja)}
+.mic-outer.ok   .mic-inner{background:rgba(0,217,126,.09);border-color:var(--verde)}
+.mic-outer.err  .mic-inner{background:rgba(255,71,87,.09);border-color:var(--verm)}
+.mic-outer.roxo .mic-inner{background:rgba(168,85,247,.09);border-color:var(--roxo)}
+.mic-emoji{font-size:44px;line-height:1}
+.mic-label{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mic-outer.on .mic-label{color:var(--laranja)}
+.waves{display:flex;align-items:center;gap:4px;height:20px;margin-top:10px;opacity:0;transition:opacity .3s}
+.waves.on{opacity:1}
+.bar{width:4px;border-radius:4px;background:var(--laranja);animation:wave .75s ease-in-out infinite}
+.bar:nth-child(1){animation-delay:0s}.bar:nth-child(2){animation-delay:.1s}.bar:nth-child(3){animation-delay:.2s}
+.bar:nth-child(4){animation-delay:.3s}.bar:nth-child(5){animation-delay:.4s}
+@keyframes wave{0%,100%{height:5px;opacity:.25}50%{height:18px;opacity:1}}
+
+/* STATUS */
+.status-card{margin:0 1.4rem 1rem;background:var(--card);border:1.5px solid var(--borda);border-radius:16px;padding:12px 15px;min-height:56px;display:flex;flex-direction:column;justify-content:center;transition:border-color .3s}
+.status-card.verde{border-color:rgba(0,217,126,.4)}.status-card.verm{border-color:rgba(255,71,87,.4)}
+.status-card.laran{border-color:rgba(255,106,0,.4)}.status-card.roxo{border-color:rgba(168,85,247,.4)}
+.slabel{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.smsg{font-size:14px;font-weight:700;line-height:1.4;white-space:pre-wrap}
+.smsg.verde{color:var(--verde)}.smsg.verm{color:var(--verm)}.smsg.laran{color:var(--laranja2)}.smsg.roxo{color:var(--roxo)}
+
+/* INPUT */
+.input-area{margin:0 1.4rem 1rem;display:flex;gap:8px}
+.input-cmd{flex:1;background:var(--card2);border:1.5px solid var(--borda2);border-radius:12px;padding:11px 14px;color:var(--texto);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.input-cmd::placeholder{color:var(--muted)}
+.input-cmd:focus{border-color:var(--laranja)}
+.btn-enviar{background:var(--laranja);border:none;border-radius:12px;padding:11px 15px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:opacity .2s}
+.btn-enviar:active{opacity:.8}
+
+/* DICAS */
+.sec-title{padding:0 1.4rem;margin-bottom:.5rem;font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dicas-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 1.4rem;margin-bottom:1.2rem}
+.dica{background:var(--card);border:1px solid var(--borda);border-radius:12px;padding:9px 11px}
+.dica-tag{display:inline-block;border-radius:5px;padding:2px 7px;font-size:10px;font-weight:800;margin-bottom:5px}
+.dt-laran{background:rgba(255,106,0,.14);color:var(--laranja)}
+.dt-roxo{background:rgba(168,85,247,.14);color:var(--roxo)}
+.dt-verde{background:rgba(0,217,126,.14);color:var(--verde)}
+.dt-verm{background:rgba(255,71,87,.14);color:var(--verm)}
+.dica p{font-size:11px;color:var(--muted2);line-height:1.5}
+.dica p b{color:var(--texto);font-weight:700}
+
+.btn-resumo{margin:0 1.4rem;background:linear-gradient(130deg,var(--laranja),var(--laranja2));border:none;border-radius:14px;padding:15px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:800;cursor:pointer;width:calc(100% - 2.8rem);transition:opacity .2s,transform .12s}
+.btn-resumo:active{transform:scale(.98);opacity:.9}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:200;padding:1.4rem}
+#modal-overlay.show{display:flex}
+.modal{background:var(--card2);border:1.5px solid var(--borda2);border-radius:18px;padding:1.5rem;width:100%;max-width:360px}
+.modal h3{font-size:17px;font-weight:900;margin-bottom:.4rem}
+.modal p{font-size:13px;color:var(--muted2);margin-bottom:1.3rem;line-height:1.5}
+.modal-btns{display:flex;gap:10px}
+.btn-cancel{flex:1;background:var(--card);border:1px solid var(--borda);border-radius:10px;padding:12px;color:var(--muted2);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.btn-ok{flex:1;background:linear-gradient(135deg,var(--laranja),var(--laranja2));border:none;border-radius:10px;padding:12px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:800;cursor:pointer}
+
+/* TELA RESUMO */
+#tela-resumo{padding:0}
+.resumo-top{display:flex;align-items:center;gap:10px;padding:1.3rem 1.4rem 1rem;border-bottom:1px solid var(--borda);margin-bottom:1rem}
+.btn-back{background:var(--card2);border:1px solid var(--borda);border-radius:10px;padding:8px 13px;color:var(--texto);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.resumo-titulo{font-size:18px;font-weight:900;flex:1}
+.totais-gerais{margin:0 1.4rem .9rem;background:var(--card2);border:1px solid var(--borda);border-radius:12px;padding:11px 15px;display:flex;gap:0}
+.total-item{display:flex;flex-direction:column;gap:2px;flex:1;padding-right:12px;border-right:1px solid var(--borda);margin-right:12px}
+.total-item:last-child{border-right:none;margin-right:0;padding-right:0}
+.total-num{font-size:22px;font-weight:900;line-height:1}
+.total-num.azul{color:var(--azul)}.total-num.roxo{color:var(--roxo)}.total-num.laran{color:var(--laranja2)}
+.total-label{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:2px}
+#lista-montes{padding:0 1.4rem;flex:1}
+
+.monte-card{background:var(--card);border:1.5px solid var(--borda);border-radius:16px;overflow:hidden;margin-bottom:10px}
+.monte-head{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.monte-badge{background:linear-gradient(135deg,var(--laranja),var(--laranja2));color:#fff;border-radius:8px;padding:5px 12px;font-size:13px;font-weight:900;white-space:nowrap}
+.monte-rua{font-size:14px;font-weight:700;flex:1}
+.monte-del{background:rgba(255,71,87,.1);border:none;border-radius:7px;padding:5px 8px;color:var(--verm);font-size:13px;cursor:pointer}
+
+.monte-counters{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.counter-row{display:flex;align-items:center;gap:8px}
+.counter-label{font-size:11px;font-weight:700;color:var(--muted2);width:100px;flex-shrink:0}
+.counter-ctrl{display:flex;align-items:center;gap:6px}
+.c-btn{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--borda2);background:var(--card2);color:var(--texto);font-size:16px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.c-btn:active{background:var(--borda2)}
+.c-val{font-size:16px;font-weight:900;min-width:28px;text-align:center}
+.c-val.azul{color:var(--azul)}.c-val.roxo{color:var(--roxo)}
+
+.vazio{text-align:center;color:var(--muted);font-size:14px;padding:3.5rem 0;line-height:2}
+.vazio-i{font-size:42px;display:block;margin-bottom:10px}
+.btn-limpar{margin:1rem 1.4rem 0;width:calc(100% - 2.8rem);background:transparent;border:1px solid rgba(255,71,87,.3);border-radius:12px;padding:12px;color:var(--verm);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.btn-fim{margin:.8rem 1.4rem 0;width:calc(100% - 2.8rem);background:linear-gradient(130deg,#1a1a1a,#222);border:1.5px solid var(--amarelo);border-radius:14px;padding:14px;color:var(--amarelo);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:background .2s}
+.btn-fim:active{background:rgba(255,214,10,.08)}
+
+/* TELA ORGANIZAÇÃO */
+#tela-org{padding:0}
+.org-top{display:flex;align-items:center;gap:10px;padding:1.3rem 1.4rem 1rem;border-bottom:1px solid var(--borda);margin-bottom:1rem}
+.org-titulo{font-size:17px;font-weight:900;flex:1}
+.org-section{padding:0 1.4rem;margin-bottom:1.2rem}
+.org-sec-title{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.7rem}
+
+/* AVULSOS */
+.avulsos-card{background:rgba(255,214,10,.05);border:1.5px solid rgba(255,214,10,.3);border-radius:14px;padding:13px 14px;margin-bottom:0}
+.avulsos-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.avulsos-icon{font-size:20px;line-height:1;margin-top:1px}
+.avulsos-info{flex:1}
+.avulsos-label{font-size:13px;font-weight:800;color:var(--amarelo);margin-bottom:3px}
+.avulsos-nomes{font-size:11px;color:var(--muted2);line-height:1.7}
+.avulsos-tag{display:inline-block;background:rgba(255,214,10,.12);color:var(--amarelo);border-radius:5px;padding:1px 7px;font-size:11px;font-weight:700;margin:1px 2px 1px 0}
+.org-input-label{font-size:10px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.org-input{width:100%;background:var(--card2);border:1.5px solid var(--borda2);border-radius:10px;padding:10px 13px;color:var(--texto);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s}
+.org-input::placeholder{color:var(--muted)}
+.org-input:focus{border-color:var(--amarelo)}
+
+/* card org individual */
+.org-card{background:var(--card);border:1.5px solid var(--borda);border-radius:14px;padding:12px 13px;margin-bottom:8px}
+.org-card-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.org-badge{background:linear-gradient(135deg,var(--laranja),var(--laranja2));color:#fff;border-radius:7px;padding:4px 11px;font-size:12px;font-weight:900;white-space:nowrap}
+.org-rua{font-size:14px;font-weight:700;flex:1}
+.org-field{margin-bottom:8px}
+.org-field:last-child{margin-bottom:0}
+.field-label{font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:5px}
+.org-input.peq:focus{border-color:var(--azul)}
+.org-input.vol:focus{border-color:var(--roxo)}
+
+/* RESUMO FINAL */
+.resultado-card{background:var(--card2);border:1px solid var(--borda);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.res-monte-head{display:flex;align-items:center;gap:9px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--borda)}
+.res-badge{background:linear-gradient(135deg,var(--laranja),var(--laranja2));color:#fff;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:900;white-space:nowrap}
+.res-rua{font-size:13px;font-weight:700}
+.res-linhas{padding:8px 12px;display:flex;flex-direction:column;gap:5px}
+.res-linha{display:flex;align-items:baseline;gap:6px;font-size:12px}
+.res-qtd{font-weight:800;white-space:nowrap}
+.res-qtd.azul{color:var(--azul)}.res-qtd.roxo{color:var(--roxo)}.res-qtd.amarelo{color:var(--amarelo)}
+.res-sep{color:var(--muted);font-size:11px}
+.res-local{color:var(--texto);font-weight:500;flex:1}
+.res-sem{color:var(--muted);font-style:italic}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--card2);border:1px solid var(--borda2);border-radius:12px;padding:10px 18px;font-size:13px;font-weight:700;color:var(--texto);white-space:nowrap;z-index:999;opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ======== TELA PRINCIPAL (HOME) ======== */
+#tela-principal{padding:0}
+.home-hero{padding:2rem 1.4rem 1.5rem;background:linear-gradient(160deg,#0f0f0f,#141414)}
+.home-title{font-size:28px;font-weight:900;margin-bottom:.3rem}
+.home-title em{color:var(--laranja);font-style:normal}
+.home-sub{font-size:13px;color:var(--muted2);margin-bottom:1.2rem;line-height:1.5}
+.rota-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(0,217,126,.12);border:1px solid rgba(0,217,126,.3);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;color:var(--verde)}
+.rota-badge.sem-rota{background:rgba(85,85,85,.15);border-color:var(--borda);color:var(--muted2)}
+.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:1.2rem 1.4rem}
+.home-btn{background:var(--card);border:1.5px solid var(--borda);border-radius:18px;padding:18px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;transition:all .15s;user-select:none}
+.home-btn:active{transform:scale(.97);background:var(--card2)}
+.home-btn.destaque{background:linear-gradient(135deg,#1a1a1a,#1e1e1e);border-color:rgba(255,106,0,.3)}
+.home-btn-icon{font-size:28px;line-height:1}
+.home-btn-label{font-size:13px;font-weight:800;color:var(--texto)}
+.home-btn-sub{font-size:10px;color:var(--muted2);line-height:1.4}
+.home-btn.full{grid-column:span 2;flex-direction:row;align-items:center;padding:16px 18px;border-color:rgba(0,217,126,.25);background:rgba(0,217,126,.05)}
+.home-btn.full .home-btn-icon{font-size:24px}
+
+/* ======== TELA IMPORTAR ======== */
+#tela-importar{padding:0;overflow-y:auto}
+.imp-top{display:flex;align-items:center;gap:10px;padding:1.3rem 1.4rem 1rem;border-bottom:1px solid var(--borda)}
+.imp-titulo{font-size:17px;font-weight:900;flex:1}
+.imp-body{padding:1.2rem 1.4rem;display:flex;flex-direction:column;gap:14px}
+.field-group{display:flex;flex-direction:column;gap:6px}
+.field-lbl{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.field-inp{background:var(--card2);border:1.5px solid var(--borda2);border-radius:12px;padding:12px 14px;color:var(--texto);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;width:100%}
+.field-inp:focus{border-color:var(--laranja)}
+.field-inp::placeholder{color:var(--muted)}
+.radio-group{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.radio-card{background:var(--card2);border:1.5px solid var(--borda2);border-radius:12px;padding:11px 13px;cursor:pointer;transition:all .15s;user-select:none}
+.radio-card.sel{background:rgba(255,106,0,.08);border-color:var(--laranja)}
+.radio-card input{display:none}
+.radio-card-icon{font-size:18px;margin-bottom:4px}
+.radio-card-label{font-size:12px;font-weight:800;color:var(--texto)}
+.radio-card-sub{font-size:10px;color:var(--muted2);margin-top:2px;line-height:1.4}
+.upload-label{display:flex;align-items:center;gap:12px;background:var(--card2);border:1.5px dashed var(--borda2);border-radius:14px;padding:16px;cursor:pointer;transition:border-color .2s}
+.upload-label:hover{border-color:var(--laranja)}
+.upload-icon{font-size:28px}
+.upload-name{font-size:13px;font-weight:700;color:var(--texto)}
+.upload-info{font-size:11px;color:var(--muted2);margin-top:2px}
+.btn-geocode{width:100%;background:linear-gradient(130deg,var(--laranja),var(--laranja2));border:none;border-radius:14px;padding:15px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:opacity .2s}
+.btn-geocode:disabled{opacity:.4;cursor:not-allowed}
+.progress-area{background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:14px;display:none}
+.progress-bar-bg{background:var(--card2);border-radius:8px;height:8px;overflow:hidden;margin:8px 0}
+.progress-bar-fill{background:linear-gradient(90deg,var(--laranja),var(--laranja2));height:100%;border-radius:8px;transition:width .3s;width:0%}
+.progress-label{font-size:11px;color:var(--muted2);text-align:center}
+.preview-area{background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:14px;display:none}
+.preview-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.preview-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto}
+.preview-item{background:var(--card2);border-radius:8px;padding:8px 11px;font-size:12px;display:flex;align-items:center;gap:8px}
+.preview-parada{background:var(--laranja);color:#fff;border-radius:5px;padding:2px 7px;font-size:10px;font-weight:900;white-space:nowrap}
+.preview-monte{background:rgba(168,85,247,.2);color:var(--roxo);border-radius:5px;padding:2px 7px;font-size:10px;font-weight:700;white-space:nowrap}
+.preview-end{flex:1;color:var(--texto);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-abrir-mapa{width:100%;background:linear-gradient(130deg,#1a6634,#1a8844);border:none;border-radius:14px;padding:15px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:none}
+
+/* ======== TELA SCANNER ======== */
+#tela-scanner{padding:0;overflow-y:auto}
+.scan-top{display:flex;align-items:center;gap:10px;padding:1.3rem 1.4rem 1rem;border-bottom:1px solid var(--borda)}
+.scan-titulo{font-size:17px;font-weight:900;flex:1}
+.rota-info-bar{margin:0.8rem 1.4rem;background:rgba(0,217,126,.08);border:1px solid rgba(0,217,126,.25);border-radius:12px;padding:10px 14px;font-size:12px;color:var(--verde);font-weight:700;display:none}
+.tipo-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 1.4rem .8rem}
+.scanner-cam-area{display:none;margin:0 1.4rem;position:relative}
+.scan-viewport{width:100%;aspect-ratio:4/3;background:#000;border-radius:14px;overflow:hidden;position:relative}
+#scanner-video{width:100%;height:100%;object-fit:cover}
+#scanner-canvas{display:none}
+.scan-guide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.scan-guide-box{width:65%;aspect-ratio:3/1;border:2px solid rgba(255,106,0,.7);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
+.scanner-status{margin:.8rem 1.4rem;background:var(--card);border:1.5px solid var(--borda);border-radius:14px;padding:12px 15px}
+#scan-label{font-size:22px;display:block;margin-bottom:4px}
+#scan-msg{font-size:13px;font-weight:700;line-height:1.4}
+.scanner-resultado{display:none;margin:0 1.4rem .8rem}
+#resultado-card{background:var(--card);border:1.5px solid var(--borda);border-radius:14px;padding:14px}
+.codigo-manual-area{margin:0 1.4rem;display:flex;gap:8px}
+.historico-area{display:none;margin:.8rem 1.4rem 0}
+.historico-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.historico-titulo{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.btn-limpar-hist{background:transparent;border:none;font-size:11px;color:var(--muted);cursor:pointer;padding:4px 8px}
+
+/* ======== TELA MAPA ======== */
+#tela-mapa{padding:0;position:relative;overflow:hidden;height:100vh;max-height:100vh}
+#map{position:absolute;inset:0;z-index:0}
+.mapa-top{position:absolute;top:0;left:0;right:0;z-index:10;padding:.8rem 1rem;display:flex;align-items:center;gap:8px}
+.mapa-back-btn{background:rgba(8,8,8,.85);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:10px;padding:8px 13px;color:var(--texto);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.nav-panel{position:absolute;bottom:0;left:0;right:0;z-index:10;background:rgba(8,8,8,.92);backdrop-filter:blur(12px);border-top:1px solid var(--borda);padding:1rem;max-height:50vh;overflow-y:auto;transform:translateY(0);transition:transform .3s}
+.nav-panel.oculto{transform:translateY(calc(100% - 60px))}
+.nav-handle{width:36px;height:4px;background:var(--borda2);border-radius:4px;margin:0 auto 10px}
+.nav-parada-info{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.nav-num{background:linear-gradient(135deg,var(--laranja),var(--laranja2));color:#fff;border-radius:10px;padding:6px 14px;font-size:16px;font-weight:900;white-space:nowrap}
+.nav-end{flex:1}
+.nav-rua{font-size:15px;font-weight:800;line-height:1.2}
+.nav-dist{font-size:11px;color:var(--muted2);margin-top:2px}
+.nav-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.nav-btn-entregue{background:rgba(0,217,126,.15);border:1.5px solid rgba(0,217,126,.4);border-radius:12px;padding:13px;color:var(--verde);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer}
+.nav-btn-insucesso{background:rgba(255,71,87,.1);border:1.5px solid rgba(255,71,87,.3);border-radius:12px;padding:13px;color:var(--verm);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer}
+.nav-instrucao{background:rgba(255,106,0,.1);border:1px solid rgba(255,106,0,.25);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:700;color:var(--laranja2);margin-bottom:10px;display:none}
+.progresso-rota{margin-top:10px;background:var(--card);border-radius:10px;padding:10px 12px}
+.progresso-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+.progresso-bar-bg{background:var(--card2);border-radius:6px;height:6px;overflow:hidden}
+.progresso-bar-fill{background:linear-gradient(90deg,var(--verde),#00ff9a);height:100%;border-radius:6px;transition:width .4s}
+.sem-rota-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;padding:2rem;text-align:center;background:rgba(8,8,8,.7)}
+
+/* Leaflet customizations */
+.parada-marker{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.5);font-size:11px;font-weight:900;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.meu-gps{width:18px;height:18px;background:var(--azul);border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 4px rgba(78,205,196,.3)}
+</style>
+</head>
+<body>
+
+<!-- ══ TOAST ══ -->
+<div id="toast"></div>
+
+<!-- ══ MODAL ══ -->
+<div id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-body"></p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="fecharModal(false)">Cancelar</button>
+      <button class="btn-ok" id="modal-ok" onclick="fecharModal(true)">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA PRINCIPAL (HOME)
+══════════════════════════════════════════════ -->
+<div class="tela ativo" id="tela-principal">
+  <div class="home-hero">
+    <div class="home-title">Monte <em>Certo</em> Pro</div>
+    <div class="home-sub">Separação inteligente + roteirização + mapa de entrega</div>
+    <div id="home-rota-badge" class="rota-badge sem-rota">
+      <span>📭</span><span id="home-rota-txt">Nenhuma rota carregada</span>
+    </div>
+  </div>
+
+  <div class="home-grid">
+    <div class="home-btn destaque" onclick="ir('tela-importar')">
+      <div class="home-btn-icon">📥</div>
+      <div class="home-btn-label">Importar Rota</div>
+      <div class="home-btn-sub">Carrega planilha e gera a sequência de entrega</div>
+    </div>
+    <div class="home-btn" onclick="abrirMapa()">
+      <div class="home-btn-icon">🗺️</div>
+      <div class="home-btn-label">Mapa</div>
+      <div class="home-btn-sub">Visualize as paradas e navegue</div>
+    </div>
+    <div class="home-btn" onclick="abrirScanner()">
+      <div class="home-btn-icon">📷</div>
+      <div class="home-btn-label">Scanner</div>
+      <div class="home-btn-sub">Bipe os pacotes e separe os montes</div>
+    </div>
+    <div class="home-btn" onclick="abrirResumo()">
+      <div class="home-btn-icon">📋</div>
+      <div class="home-btn-label">Montes</div>
+      <div class="home-btn-sub">Veja a lista de montes separados</div>
+    </div>
+    <div class="home-btn full" onclick="irOrg()">
+      <div class="home-btn-icon">📦</div>
+      <div style="flex:1">
+        <div class="home-btn-label">Organização</div>
+        <div class="home-btn-sub">Onde vai cada monte no veículo</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA IMPORTAR ROTA
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-importar">
+  <div class="imp-top">
+    <button class="btn-back" onclick="ir('tela-principal')">← Voltar</button>
+    <div class="imp-titulo">Importar Rota</div>
+  </div>
+  <div class="imp-body">
+    <!-- Arquivo XLSX -->
+    <div class="field-group">
+      <div class="field-lbl">📁 Arquivo da rota (.xlsx)</div>
+      <label class="upload-label" id="imp-upload-label">
+        <input type="file" accept=".xlsx,.xls" style="display:none" id="imp-file-input" onchange="impCarregarXlsx(this)">
+        <span class="upload-icon">📊</span>
+        <div>
+          <div class="upload-name" id="imp-upload-nome">Toque para selecionar</div>
+          <div class="upload-info" id="imp-upload-info">Arquivo .xlsx com códigos e endereços</div>
+        </div>
+      </label>
+    </div>
+
+    <!-- Cidade -->
+    <div class="field-group">
+      <div class="field-lbl">🏙️ Cidade (obrigatório para geocodificação)</div>
+      <input class="field-inp" type="text" id="imp-cidade" placeholder="Ex: Jales SP" 
+        value="" oninput="salvarCidade(this.value)">
+    </div>
+
+    <!-- Modo de roteamento -->
+    <div class="field-group">
+      <div class="field-lbl">🧭 Modo de roteirização</div>
+      <div class="radio-group">
+        <label class="radio-card sel" id="radio-rua-num">
+          <input type="radio" name="modo-rota" value="rua_numero" checked>
+          <div class="radio-card-icon">🏠</div>
+          <div class="radio-card-label">Rua + Número</div>
+          <div class="radio-card-sub">Mais preciso, geocodifica endereço completo</div>
+        </label>
+        <label class="radio-card" id="radio-cep">
+          <input type="radio" name="modo-rota" value="cep">
+          <div class="radio-card-icon">📮</div>
+          <div class="radio-card-label">CEP</div>
+          <div class="radio-card-sub">Usa CEP da planilha para localizar</div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Botão geocodificar -->
+    <button class="btn-geocode" id="btn-geocode" onclick="iniciarGeocodificacao()" disabled>
+      🌍 Geocodificar e Calcular Rota
+    </button>
+
+    <!-- Progress -->
+    <div class="progress-area" id="progress-area">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px" id="progress-titulo">Geocodificando endereços...</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <div class="progress-label" id="progress-label">Aguarde...</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Pode levar alguns minutos conforme a quantidade de endereços</div>
+    </div>
+
+    <!-- Preview da rota -->
+    <div class="preview-area" id="preview-area">
+      <div class="preview-title">✅ Rota calculada — <span id="preview-count">0</span> paradas</div>
+      <div class="preview-list" id="preview-list"></div>
+    </div>
+
+    <!-- Botão abrir mapa -->
+    <button class="btn-abrir-mapa" id="btn-abrir-mapa" onclick="abrirMapa()">
+      🗺️ Abrir Mapa de Entrega
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA SCANNER
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-scanner">
+  <div class="scan-top">
+    <button class="btn-back" onclick="fecharScanner()">← Voltar</button>
+    <div class="scan-titulo">Scanner</div>
+    <label style="background:var(--card2);border:1px solid var(--borda);border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer">
+      <input type="file" accept=".xlsx,.xls" style="display:none" id="file-input" onchange="carregarXlsx(this)">
+      📊 XLSX
+    </label>
+  </div>
+
+  <!-- Indicador de rota carregada -->
+  <div class="rota-info-bar" id="rota-info-bar">
+    🗺️ Rota carregada — escaneie para ver parada e monte
+  </div>
+
+  <!-- Toggle Pequeno/Volumoso -->
+  <div class="tipo-toggle">
+    <button id="btn-tipo-peq" onclick="setTipoScan('pequeno')"
+      style="flex:1;border-radius:12px;padding:12px 8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;background:linear-gradient(130deg,var(--azul),#36b2aa);border:none;color:#fff;box-shadow:0 0 0 3px rgba(78,205,196,.35)">
+      📦 Pequeno
+    </button>
+    <button id="btn-tipo-vol" onclick="setTipoScan('volumoso')"
+      style="flex:1;border-radius:12px;padding:12px 8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;background:var(--card2);border:1.5px solid var(--borda2);color:var(--muted2)">
+      🏋️ Volumoso
+    </button>
+  </div>
+
+  <!-- Status arquivo -->
+  <div id="tabela-status" style="display:none;margin:0 1.4rem .6rem;font-size:11px;font-weight:700;padding:8px 12px;background:var(--card);border-radius:10px;color:var(--verde)"></div>
+
+  <!-- Câmera -->
+  <div class="scanner-cam-area" id="scanner-cam-area">
+    <div class="scan-viewport">
+      <video id="scanner-video" playsinline autoplay muted></video>
+      <canvas id="scanner-canvas"></canvas>
+      <div class="scan-guide"><div class="scan-guide-box"></div></div>
+    </div>
+  </div>
+
+  <!-- Status scan -->
+  <div class="scanner-status" id="scanner-status">
+    <span id="scan-label" style="font-size:22px;display:block;margin-bottom:4px">📷</span>
+    <div id="scan-msg" style="font-size:13px;font-weight:700;color:var(--muted2)">Carregue o arquivo .xlsx para começar</div>
+  </div>
+
+  <!-- Resultado do scan -->
+  <div class="scanner-resultado" id="scanner-resultado">
+    <div id="resultado-card" style="background:var(--card);border:1.5px solid var(--borda);border-radius:14px;padding:14px"></div>
+  </div>
+
+  <!-- Input manual -->
+  <div class="codigo-manual-area">
+    <input class="input-cmd" type="text" id="codigo-manual" placeholder="Código manual..." 
+      onkeydown="if(event.key==='Enter')buscarCodigoManual()">
+    <button class="btn-enviar" onclick="buscarCodigoManual()">🔍</button>
+  </div>
+
+  <!-- Histórico -->
+  <div class="historico-area" id="historico-area">
+    <div class="historico-top">
+      <span class="historico-titulo">Histórico</span>
+      <button class="btn-limpar-hist" onclick="limparHistorico()">Limpar</button>
+    </div>
+    <div id="historico-lista"></div>
+  </div>
+  <div style="height:1rem"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA MAPA
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-mapa" style="padding:0;position:relative;overflow:hidden;height:100vh;max-height:100vh">
+  <div id="map" style="position:absolute;inset:0;z-index:0"></div>
+  
+  <div class="mapa-top">
+    <button class="mapa-back-btn" onclick="fecharMapa()">← Voltar</button>
+    <button class="mapa-back-btn" onclick="centralizarGPS()" style="margin-left:auto">📍 GPS</button>
+  </div>
+
+  <div class="nav-panel" id="nav-panel">
+    <div class="nav-handle" onclick="toggleNavPanel()"></div>
+    <div id="nav-instrucao" class="nav-instrucao"></div>
+    <div class="nav-parada-info" id="nav-parada-info">
+      <div id="nav-num" class="nav-num">—</div>
+      <div class="nav-end">
+        <div id="nav-rua" class="nav-rua">Abra uma rota primeiro</div>
+        <div id="nav-dist" class="nav-dist"></div>
+      </div>
+    </div>
+    <div class="nav-btns" id="nav-btns" style="display:none">
+      <button class="nav-btn-entregue" onclick="marcarStatus('entregue')">✅ Entregue</button>
+      <button class="nav-btn-insucesso" onclick="marcarStatus('insucesso')">❌ Insucesso</button>
+    </div>
+    <div class="progresso-rota" id="progresso-rota" style="display:none">
+      <div class="progresso-label">Progresso da rota</div>
+      <div class="progresso-bar-bg"><div class="progresso-bar-fill" id="progresso-fill"></div></div>
+      <div style="font-size:11px;color:var(--muted2);margin-top:5px;text-align:center" id="progresso-txt"></div>
+    </div>
+  </div>
+
+  <div class="sem-rota-msg" id="sem-rota-msg" style="display:none">
+    <div>
+      <div style="font-size:40px;margin-bottom:12px">🗺️</div>
+      <div style="font-size:17px;font-weight:800;margin-bottom:8px">Nenhuma rota carregada</div>
+      <div style="font-size:13px;color:var(--muted2);margin-bottom:16px">Importe uma planilha primeiro para ver as paradas no mapa</div>
+      <button onclick="ir('tela-importar')" style="background:var(--laranja);border:none;border-radius:12px;padding:12px 24px;color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Importar Rota</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA RESUMO
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-resumo" style="padding:0">
+  <div class="resumo-top">
+    <button class="btn-back" onclick="ir('tela-principal')">← Voltar</button>
+    <div class="resumo-titulo">Lista de Montes</div>
+    <button id="btn-copiar" onclick="copiarMontes()" style="background:transparent;border:none;font-size:13px;font-weight:700;color:var(--azul);cursor:pointer;padding:4px 8px">📋 Copiar</button>
+  </div>
+  <div class="totais-gerais" id="totais-gerais" style="display:none">
+    <div class="total-item">
+      <div class="total-num azul" id="tp">0</div>
+      <div class="total-label">Pequenos</div>
+    </div>
+    <div class="total-item">
+      <div class="total-num roxo" id="tv">0</div>
+      <div class="total-label">Volumosos</div>
+    </div>
+    <div class="total-item">
+      <div class="total-num laran" id="tm">0</div>
+      <div class="total-label">Montes</div>
+    </div>
+  </div>
+  <div id="lista-montes" style="padding:0 1.4rem;flex:1"></div>
+  <button class="btn-limpar" onclick="confirmarLimpar()">🗑️ Limpar tudo</button>
+  <button class="btn-fim" onclick="irOrg()">📦 Organizar montes →</button>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA ORGANIZAÇÃO
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-org" style="padding:0">
+  <div class="org-top">
+    <button class="btn-back" onclick="voltarOrg()">← Voltar</button>
+    <div class="org-titulo">Organizar Montes</div>
+  </div>
+  <div style="padding:0 1.4rem;overflow-y:auto;flex:1">
+    <div class="org-section" id="sec-avulsos" style="display:none">
+      <div class="org-sec-title">🎒 Avulsos</div>
+      <div class="avulsos-card">
+        <div class="avulsos-head">
+          <div class="avulsos-icon">🎒</div>
+          <div class="avulsos-info">
+            <div class="avulsos-label">Monte Avulsos</div>
+            <div class="avulsos-nomes" id="avulsos-nomes"></div>
+          </div>
+        </div>
+        <div class="org-input-label">Onde ficam os avulsos?</div>
+        <input class="org-input" type="text" id="avulsos-local" placeholder='Ex: "Sacola azul no banco"'
+          oninput="salvarOrgField('avulsos','local',this.value)">
+      </div>
+    </div>
+    <div class="org-section">
+      <div class="org-sec-title" id="org-outros-title">Onde vai cada monte?</div>
+      <div id="org-cards"></div>
+    </div>
+    <div class="org-section" id="sec-resultado" style="display:none">
+      <div class="org-sec-title">📋 Resumo final</div>
+      <div id="org-resultado"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA ASSISTENTE DE VOZ
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-assistente" style="padding:0">
+  <div style="display:flex;align-items:center;gap:10px;padding:1.3rem 1.4rem 1rem;border-bottom:1px solid var(--borda)">
+    <button class="btn-back" onclick="ir('tela-resumo')">← Voltar</button>
+    <div style="font-size:17px;font-weight:900;flex:1">Assistente de Voz</div>
+  </div>
+  <div style="flex:1;padding:1.2rem 1.4rem;display:flex;flex-direction:column;gap:14px">
+    <div style="background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:14px;font-size:12px;color:var(--muted2);line-height:1.6">
+      Pergunte sobre a localização dos montes.<br>
+      Ex: <b>"Em qual monte está a Rua Bahia?"</b><br>
+      Ex: <b>"Tem volumoso na Rua Carlos Gomes?"</b>
+    </div>
+    <div id="consulta-btn" onclick="toggleConsultaVoz()"
+      style="display:flex;align-items:center;gap:12px;background:var(--card2);border:1.5px solid var(--borda2);border-radius:16px;padding:14px 16px;cursor:pointer;transition:border-color .2s">
+      <span id="consulta-icon" style="font-size:28px">🎤</span>
+      <div>
+        <div style="font-size:14px;font-weight:800" id="consulta-label">Toque para perguntar</div>
+        <div style="font-size:11px;color:var(--muted2)" id="consulta-sub">Fale o nome da rua</div>
+      </div>
+    </div>
+    <div id="consulta-texto" style="font-size:14px;font-weight:600;line-height:1.6;min-height:60px"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TELA MIC (assistente clássico)
+══════════════════════════════════════════════ -->
+<div class="tela" id="tela-mic">
+  <div class="top-bar">
+    <div class="logo">Monte <em>Certo</em></div>
+    <button class="pill" onclick="ir('tela-principal')">← Home</button>
+  </div>
+  <div class="mic-area">
+    <div class="mic-outer" id="mic-outer" onclick="toggleEscutar()">
+      <div class="mic-spin"></div>
+      <div class="mic-inner">
+        <div class="mic-emoji" id="mic-emoji">🎤</div>
+        <div class="mic-label" id="mic-label">toque aqui</div>
+      </div>
+    </div>
+    <div class="waves" id="waves">
+      <div class="bar" style="height:8px"></div><div class="bar" style="height:12px"></div>
+      <div class="bar" style="height:18px"></div><div class="bar" style="height:12px"></div>
+      <div class="bar" style="height:8px"></div>
+    </div>
+  </div>
+  <div class="status-card" id="scard">
+    <div class="slabel" id="slabel">aguardando</div>
+    <div class="smsg" id="smsg">Toque no mic ou escreva abaixo</div>
+  </div>
+  <div class="input-area">
+    <input class="input-cmd" type="text" id="input-cmd" placeholder="ou escreva aqui..." onkeydown="if(event.key==='Enter')enviarTexto()">
+    <button class="btn-enviar" onclick="enviarTexto()">→</button>
+  </div>
+  <div style="padding:0 1.4rem;margin-bottom:.8rem;display:flex;gap:8px">
+    <button onclick="ir('tela-resumo')" style="flex:1;background:var(--card2);border:1px solid var(--borda);border-radius:10px;padding:10px;color:var(--muted2);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;cursor:pointer">
+      📋 Ver Montes
+    </button>
+    <button onclick="abrirScanner()" style="flex:1;background:var(--card2);border:1px solid var(--borda);border-radius:10px;padding:10px;color:var(--muted2);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;cursor:pointer">
+      📷 Scanner
+    </button>
+  </div>
+  <div class="sec-title">COMO USAR</div>
+  <div class="dicas-grid">
+    <div class="dica"><div class="dica-tag dt-laran">Adicionar</div><p><b>"rua carlos gomes"</b> — cria ou adiciona ao monte</p></div>
+    <div class="dica"><div class="dica-tag dt-roxo">Volumoso</div><p><b>"volumoso rua bahia"</b> — marca como volumoso</p></div>
+    <div class="dica"><div class="dica-tag dt-verde">Consulta</div><p><b>"onde está rua jales"</b> — localiza no monte</p></div>
+    <div class="dica"><div class="dica-tag dt-verm">Total</div><p><b>"quantos montes"</b> — lista todos os montes</p></div>
+  </div>
+  <button class="btn-resumo" onclick="abrirResumo()">📋 Ver Lista de Montes</button>
+</div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+//  ESTADO GLOBAL — Dados persistentes
+// ═══════════════════════════════════════════════════════════════════════
+let montes = JSON.parse(localStorage.getItem('montes_v1')||'[]');
+let monteAvulsos = JSON.parse(localStorage.getItem('monteAvulsos_v1')||'null');
+let tabelaCodigos = JSON.parse(localStorage.getItem('tabelaCodigos_v1')||'{}');
+let codigosAdicionados = new Set(JSON.parse(localStorage.getItem('codigosAdicionados_v1')||'[]'));
+let nomeArquivoXlsx = localStorage.getItem('nomeArquivoXlsx_v1')||'';
+let orgInfo = JSON.parse(localStorage.getItem('orgInfo_v1')||'{}');
+let modoScanTipo = 'pequeno';
+let modoMic = 'continuo';
+
+// Estado de rota e geocodificação (NOVO)
+let dadosRota = JSON.parse(localStorage.getItem('dadosRota_v1')||'null');
+let geoCache = JSON.parse(localStorage.getItem('geoCache_v1')||'{}');
+let cidadePadrao = localStorage.getItem('cidadePadrao_v1')||'Jales SP';
+
+// Mapeamento de ruas (do XLSX) — para detectar avulsos e canonical names
+let canonicaRua = {};
+let canonicaRuaCap = {};
+let ruasAvulsas = new Set();
+
+// Variáveis de mapa/GPS
+let mapa = null;
+let gpsWatch = null;
+let gpsMarcador = null;
+let posicaoAtual = null;
+let paradaAtual = null;
+let routeLine = null;
+let paradaMarcadores = [];
+let ultimaInstrucaoFalada = null;
+let monitorOffRoute = null;
+
+// Speech recognition
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// ═══════════════════════════════════════════════════════════════════════
+//  SALVAR / PERSISTÊNCIA
+// ═══════════════════════════════════════════════════════════════════════
+function salvar(){
+  try{
+    localStorage.setItem('montes_v1', JSON.stringify(montes));
+    localStorage.setItem('monteAvulsos_v1', JSON.stringify(monteAvulsos));
+  }catch(e){}
+}
+function salvarOrg(){
+  try{ localStorage.setItem('orgInfo_v1', JSON.stringify(orgInfo)); }catch(e){}
+}
+function salvarRota(){
+  try{ localStorage.setItem('dadosRota_v1', JSON.stringify(dadosRota)); }catch(e){}
+}
+function salvarGeoCache(){
+  try{ localStorage.setItem('geoCache_v1', JSON.stringify(geoCache)); }catch(e){}
+}
+function salvarCidade(v){
+  cidadePadrao = v.trim();
+  try{ localStorage.setItem('cidadePadrao_v1', cidadePadrao); }catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  NAVEGAÇÃO ENTRE TELAS
+// ═══════════════════════════════════════════════════════════════════════
+function ir(idTela){
+  document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativo'));
+  const t = document.getElementById(idTela);
+  if(t) t.classList.add('ativo');
+  // Para câmera ao sair do scanner
+  if(idTela !== 'tela-scanner' && scannerAtivo) pararCameraScanner();
+  // Para GPS ao sair do mapa
+  if(idTela !== 'tela-mapa' && gpsWatch !== null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+  // Para escutar ao sair do mic
+  if(idTela !== 'tela-mic' && ativo) pararEscutar();
+  // Para assistente
+  if(idTela !== 'tela-assistente' && _consultaAtiva) pararConsultaVoz();
+  // Atualiza home
+  if(idTela === 'tela-principal') atualizarHomeBadge();
+  window.scrollTo(0,0);
+}
+
+function atualizarHomeBadge(){
+  const badge = document.getElementById('home-rota-badge');
+  const txt = document.getElementById('home-rota-txt');
+  if(dadosRota && dadosRota.paradas && dadosRota.paradas.length > 0){
+    const total = dadosRota.paradas.length;
+    const feitas = dadosRota.paradas.filter(p => p.status === 'entregue' || p.status === 'insucesso').length;
+    badge.classList.remove('sem-rota');
+    txt.textContent = '✅ ' + total + ' paradas — ' + feitas + ' concluídas';
+    document.getElementById('imp-cidade').value = cidadePadrao || '';
+  } else {
+    badge.classList.add('sem-rota');
+    txt.textContent = 'Nenhuma rota carregada';
+    document.getElementById('imp-cidade').value = cidadePadrao || '';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TOAST + MODAL
+// ═══════════════════════════════════════════════════════════════════════
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2800);
+}
+let _modalCb = null;
+function mostrarModal(titulo, body, btnTxt, cb){
+  document.getElementById('modal-title').textContent = titulo;
+  document.getElementById('modal-body').textContent = body;
+  document.getElementById('modal-ok').textContent = btnTxt || 'OK';
+  _modalCb = cb;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function fecharModal(ok){
+  document.getElementById('modal-overlay').classList.remove('show');
+  if(_modalCb) _modalCb(ok);
+  _modalCb = null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  VOZ — TTS pt-BR
+// ═══════════════════════════════════════════════════════════════════════
+let vozPT = null;
+function escolherVoz(){
+  if(!('speechSynthesis' in window)) return;
+  const vozes = speechSynthesis.getVoices();
+  if(vozes.length === 0) return;
+  vozPT = vozes.find(v => v.lang === 'pt-BR' && /google|microsoft/i.test(v.name)) ||
+          vozes.find(v => v.lang === 'pt-BR') ||
+          vozes.find(v => v.lang.startsWith('pt'));
+}
+if('speechSynthesis' in window){
+  escolherVoz();
+  speechSynthesis.onvoiceschanged = escolherVoz;
+}
+
+function falar(texto, onDone){
+  if(!('speechSynthesis' in window)){ if(onDone) onDone(); return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'pt-BR';
+  u.rate = 1.05;
+  u.pitch = 1.0;
+  if(vozPT) u.voice = vozPT;
+  if(onDone){
+    u.onend = onDone;
+    u.onerror = onDone;
+  }
+  try{ speechSynthesis.speak(u); }catch(e){ if(onDone) onDone(); }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  NLP — Normalização, similaridade, fuzzy match
+// ═══════════════════════════════════════════════════════════════════════
+function norm(s){
+  return (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+function cap(s){ return (s||'').toString().toLowerCase().replace(/(?:^|\s)\S/g, c => c.toUpperCase()); }
+
+const NUMS = {um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12};
+function numPalavra(n){ for(const[w,v]of Object.entries(NUMS))if(new RegExp('\\b'+w+'\\b').test(n))return v; return null; }
+function extrairNum(s){ const n=norm(s);const d=n.match(/\b(\d+)\b/);if(d)return parseInt(d[1]);return numPalavra(n); }
+
+const IGNORA = new Set([
+  'qual','e','o','a','de','do','da','no','na','em','que','monte','montes',
+  'rua','avenida','av','bairro','onde','esta','fica','os','as','um','uma',
+  'pra','pro','para','me','diz','fala','ta','cidade','eh','ja','nao','tem',
+  'tinha','so','ate','pela','pelo','com','sem','por','foi','vai','vou',
+  'quanto','quantos','quantas','total','todos','todas','tudo','cada',
+  'adicionar','adiciona','cadastrar','colocar','pacote','pacotes',
+  'pequeno','pequenos','normal','normais','esse','essa','aqui','ali'
+]);
+function sigWords(frase){ return norm(frase).split(' ').filter(p => p.length>=2 && !IGNORA.has(p)); }
+
+// Levenshtein distance
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1}, (_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++) dp[0][j] = j;
+  for(let i=1;i<=m;i++) for(let j=1;j<=n;j++)
+    dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1]
+      : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return dp[m][n];
+}
+function similar(a, b){
+  const d = levenshtein(a, b);
+  return 1 - d / Math.max(a.length, b.length, 1);
+}
+
+function buscarRuaFuzzy(nome){
+  const nNome = norm(nome);
+  let melhor = null, melhorScore = 0;
+  for(const m of montes){
+    const nRua = norm(m.rua);
+    if(nRua === nNome) return {monte:m, score:1};
+    const wNome2 = nNome.split(' ').filter(p=>p.length>0);
+    const wRua2  = nRua.split(' ').filter(p=>p.length>0);
+    const [wC2, wL2] = wNome2.length <= wRua2.length ? [wNome2,wRua2] : [wRua2,wNome2];
+    const razao2 = wC2.length / wL2.length;
+    if(razao2 >= 0.60 && wC2.every(p => wL2.includes(p))){
+      return {monte:m, score:1};
+    }
+    const simTotal = similar(nNome, nRua);
+    if(simTotal > melhorScore){ melhorScore = simTotal; melhor = m; }
+  }
+  if(melhor && melhorScore >= 0.75) return {monte:melhor, score:melhorScore};
+  return null;
+}
+
+function buscarRuaEstrita(nome){
+  const nNome = norm(nome);
+  let melhor = null, melhorScore = 0;
+  for(const m of montes){
+    const nRua = norm(m.rua);
+    if(nRua === nNome) return {monte:m, score:1};
+    const wNome = nNome.split(' ').filter(p=>p.length>0);
+    const wRua  = nRua.split(' ').filter(p=>p.length>0);
+    const [wCurto, wLongo] = wNome.length <= wRua.length ? [wNome,wRua] : [wRua,wNome];
+    const razaoQtd = wCurto.length / wLongo.length;
+    if(razaoQtd >= 0.75 && wCurto.every(p => wLongo.includes(p))){
+      return {monte:m, score:1};
+    }
+    const simTotal = similar(nNome, nRua);
+    if(simTotal > melhorScore){ melhorScore = simTotal; melhor = m; }
+  }
+  if(melhor && melhorScore >= 0.85) return {monte:melhor, score:melhorScore};
+  return null;
+}
+
+function proximoNum(){
+  if(montes.length === 0) return 1;
+  return Math.max(...montes.map(m=>m.num)) + 1;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  CÁLCULO DE RUAS AVULSAS (a partir do xlsx)
+// ═══════════════════════════════════════════════════════════════════════
+function deveMergearRuas(a, b){
+  const sa = similar(a, b);
+  if(sa >= 0.85) return true;
+  const wA = a.split(' ').filter(w => w.length >= 3);
+  const wB = b.split(' ').filter(w => w.length >= 3);
+  if(wA.length === 0 || wB.length === 0) return false;
+  const inter = wA.filter(w => wB.includes(w)).length;
+  const minLen = Math.min(wA.length, wB.length);
+  return inter / minLen >= 0.7 && sa >= 0.6;
+}
+
+function calcularRuasAvulsas(){
+  const contagem = {};
+  const exemplosCap = {};
+  for(const dados of Object.values(tabelaCodigos)){
+    if(!dados || !dados.endereco) continue;
+    const rua = extrairNomeRua(dados.endereco);
+    if(!rua) continue;
+    const n = norm(rua);
+    contagem[n] = (contagem[n]||0) + 1;
+    if(!exemplosCap[n]) exemplosCap[n] = cap(rua);
+  }
+
+  // Union-find
+  const parent = {};
+  function find(x){ while(parent[x] !== x){ parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+  function unite(a, b){ const ra=find(a), rb=find(b); if(ra!==rb) parent[ra] = rb; }
+  
+  const ruas = Object.keys(contagem);
+  for(const r of ruas) parent[r] = r;
+
+  for(let i=0;i<ruas.length;i++){
+    for(let j=i+1;j<ruas.length;j++){
+      if(deveMergearRuas(ruas[i], ruas[j])) unite(ruas[i], ruas[j]);
+    }
+  }
+
+  const grupos = {};
+  ruas.forEach(r => {
+    const rep = find(r);
+    if(!grupos[rep]) grupos[rep] = [];
+    grupos[rep].push(r);
+  });
+
+  canonicaRua = {}; canonicaRuaCap = {};
+  const contagemGrupo = {};
+
+  for(const rep in grupos){
+    const grupo = grupos[rep];
+    const canonical = grupo.reduce((best, r) =>
+      contagem[r] > contagem[best] || (contagem[r] === contagem[best] && r < best) ? r : best, grupo[0]);
+    const canonicalCap = exemplosCap[canonical];
+    let total = 0;
+    for(const membro of grupo){
+      if(membro !== canonical){
+        canonicaRua[membro] = canonical;
+        canonicaRuaCap[membro] = canonicalCap;
+      }
+      total += contagem[membro];
+    }
+    contagemGrupo[canonical] = total;
+  }
+
+  ruasAvulsas = new Set(Object.keys(contagemGrupo).filter(r => contagemGrupo[r] === 1));
+}
+calcularRuasAvulsas();
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  HELPERS DE ENDEREÇO
+// ═══════════════════════════════════════════════════════════════════════
+function extrairNomeRua(endereco){
+  if(!endereco) return endereco;
+  const partes = endereco.split(',');
+  return partes[0].trim();
+}
+function extrairNumeroEndereco(endereco){
+  if(!endereco) return null;
+  const partes = endereco.split(',');
+  if(partes.length < 2) return null;
+  const num = partes[1].trim().replace(/\D/g,'');
+  return num || null;
+}
+function extrairCEP(s){
+  if(!s) return null;
+  const m = s.toString().match(/(\d{5})-?(\d{3})/);
+  return m ? (m[1] + '-' + m[2]) : null;
+}
+function extrairBairroDoEndereco(endereco){
+  if(!endereco) return '';
+  const partes = endereco.split(',');
+  if(partes.length >= 3) return partes[2].trim();
+  return '';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  MIC — STT continuous (assistente clássico)
+// ═══════════════════════════════════════════════════════════════════════
+let rec=null, ativo=false, processandoCmd=false;
+let _watchdog=null;
+
+function toggleEscutar(){
+  if(ativo) pararEscutar();
+  else iniciarEscutar();
+}
+function iniciarEscutar(){
+  if(!SR){ alert('Use Google Chrome!'); return; }
+  _limparRec();
+  ativo = true; processandoCmd = false;
+  micSet('on','🔴','ouvindo');
+  setUI('laran','ouvindo...','Pode falar 🎙️','laran');
+  _criarEReiniciar();
+}
+function _limparRec(){
+  clearTimeout(_watchdog); _watchdog = null;
+  if(rec){
+    rec.onresult = null; rec.onerror = null; rec.onend = null;
+    try{ rec.abort(); }catch(e){}
+    rec = null;
+  }
+}
+function _criarEReiniciar(){
+  if(!ativo || processandoCmd) return;
+  _limparRec();
+  rec = new SR();
+  rec.lang = 'pt-BR'; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 1;
+  _watchdog = setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 12000);
+  rec.onresult = (e) => {
+    clearTimeout(_watchdog); _watchdog = null;
+    const txt = e.results[0][0].transcript.trim();
+    if(txt.length >= 2){
+      setUI('laran','ouvi...', txt, 'laran');
+      processandoCmd = true;
+      processarComando(txt);
+    } else {
+      setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 200);
+    }
+  };
+  rec.onerror = (e) => {
+    clearTimeout(_watchdog); _watchdog = null;
+    if(e.error === 'no-speech' || e.error === 'aborted'){
+      setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 200);
+    } else {
+      micSet('err','❌','erro mic');
+      setUI('verm','erro','Erro no microfone. Toque para tentar.','verm');
+      ativo = false;
+    }
+  };
+  rec.onend = () => {
+    clearTimeout(_watchdog); _watchdog = null;
+    if(ativo && !processandoCmd){
+      setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 150);
+    }
+  };
+  try{ rec.start(); }catch(err){
+    setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 600);
+  }
+}
+function pararEscutar(){
+  ativo = false; processandoCmd = false;
+  _limparRec();
+  micSet('','🎤','toque aqui');
+  setUI('','aguardando','Toque no mic ou escreva abaixo','');
+}
+function pararAposComando(){
+  processandoCmd = false;
+  if(modoMic === 'unico'){ pararEscutar(); }
+  else { if(ativo) setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 400); }
+}
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){ if(ativo) _limparRec(); }
+  else if(ativo && !processandoCmd){ setTimeout(()=>{ if(ativo && !processandoCmd) _criarEReiniciar(); }, 700); }
+});
+setInterval(()=>{
+  const outer = document.getElementById('mic-outer');
+  if(!outer) return;
+  if(!ativo && outer.classList.contains('on')) micSet('','🎤','toque aqui');
+  if(ativo && !outer.classList.contains('on') && !processandoCmd) micSet('on','🔴','ouvindo');
+}, 2500);
+
+function micSet(cls,emoji,label){
+  const o = document.getElementById('mic-outer');
+  if(!o) return;
+  o.className = 'mic-outer '+cls;
+  document.getElementById('mic-emoji').textContent = emoji;
+  document.getElementById('mic-label').textContent = label;
+  document.getElementById('waves').classList.toggle('on', cls === 'on');
+}
+function setUI(card, label, msg, txt){
+  const s = document.getElementById('scard');
+  if(!s) return;
+  s.className = 'status-card '+(card||'');
+  document.getElementById('slabel').textContent = label||'';
+  const el = document.getElementById('smsg'); el.className = 'smsg '+(txt||''); el.textContent = msg||'';
+}
+function resetStatus(){
+  if(ativo){ micSet('on','🔴','ouvindo'); setUI('laran','ouvindo...','Pode falar 🎙️','laran'); }
+  else { micSet('','🎤','toque aqui'); setUI('','aguardando','Toque no mic ou escreva abaixo',''); }
+}
+function finalizarComando(){
+  resetStatus();
+  pararAposComando();
+}
+function enviarTexto(){
+  const inp = document.getElementById('input-cmd');
+  const t = inp.value.trim();
+  if(!t) return;
+  inp.value = '';
+  processarComando(t);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  COMANDO DE VOZ — Cria monte / busca / pergunta
+// ═══════════════════════════════════════════════════════════════════════
+function processarComando(frase){
+  const n = norm(frase);
+  const temVol = /\b(volumos[ao]|grande\w*|pesad\w*)\b/i.test(frase);
+
+  // Onde está / qual monte
+  const mBusca = frase.match(/(?:onde\s+(?:está|fica|esta)|qual\s+monte)\s+(?:rua\s+)?(.+)/i);
+  if(mBusca){
+    const termoB = mBusca[1].trim();
+    const res = buscarRuaFuzzy(termoB);
+    if(res){
+      const m = res.monte;
+      micSet('ok','✅','encontrei');
+      setUI('verde','encontrei!','📍 '+m.rua+'\n→ Monte '+m.num,'verde');
+      falar(m.rua+' está no monte '+m.num+'.', finalizarComando);
+    } else {
+      micSet('err','❌','não encontrado');
+      setUI('verm','não encontrado','"'+cap(termoB)+'"\nnão está em nenhum monte','verm');
+      falar(cap(termoB)+' não encontrado.', finalizarComando);
+    }
+    return;
+  }
+
+  // Adicionar / criar monte
+  const mRua = frase.match(/(?:volumoso\s+)?(?:rua|avenida|av\.?)\s+(.+?)(?:\s+volumos[ao])?$/i)
+            || frase.match(/^(?:rua|avenida|av\.?)\s+(.+)/i);
+
+  if(mRua){
+    const nomeRuaBruto = mRua[1]
+      .replace(/\b(volumos[ao]|grande\w*|pesad\w*|pacote\w*|pequeno\w*)\b/gi,'')
+      .replace(/\s+/g,' ').trim();
+    const nomeRuaFmt = cap(nomeRuaBruto);
+    if(nomeRuaFmt.length < 2){ finalizarComando(); return; }
+
+    const res = buscarRuaFuzzy(nomeRuaBruto);
+    if(res){
+      const m = res.monte;
+      if(temVol){
+        m.volumosos = (m.volumosos||0) + 1; salvar();
+        const v = m.volumosos;
+        micSet('roxo','🏋️','+1 vol');
+        setUI('roxo','+1 volumoso','🏋️ Monte '+m.num+' → '+m.rua+'\n→ '+v+' volumoso'+(v>1?'s':''),'roxo');
+        falar('1 volumoso adicionado. Monte '+m.num+', '+m.rua+'.', finalizarComando);
+        toast('🏋️ +1 — '+m.rua);
+      } else {
+        m.pequenos = (m.pequenos||0) + 1; salvar();
+        const p = m.pequenos;
+        micSet('ok','✅','+1 pacote');
+        setUI('verde','+1 pacote','📦 Monte '+m.num+' → '+m.rua+'\n→ '+p+' pequeno'+(p>1?'s':''),'verde');
+        falar('1 pacote adicionado. Monte '+m.num+', '+m.rua+'.', finalizarComando);
+        toast('📦 +1 — '+m.rua);
+      }
+    } else {
+      const num = proximoNum();
+      const novo = { num, rua: nomeRuaFmt,
+        pequenos: temVol ? 0 : 1, volumosos: temVol ? 1 : 0, numerosVol: [] };
+      montes.push(novo); montes.sort((a,b)=>a.num-b.num); salvar();
+      const tipo = temVol ? '🏋️' : '📦';
+      const tipoTxt = temVol ? '1 volumoso' : '1 pacote';
+      micSet(temVol?'roxo':'ok', temVol?'🏋️':'✅','criado');
+      setUI(temVol?'roxo':'verde','monte criado!', tipo+' Monte '+num+' → '+nomeRuaFmt+'\n'+tipoTxt, temVol?'roxo':'verde');
+      falar('Monte '+num+' criado. '+nomeRuaFmt+', '+tipoTxt+'.', finalizarComando);
+      toast('✅ '+nomeRuaFmt+' — Monte '+num+' criado');
+    }
+    return;
+  }
+
+  // Quantos montes
+  if(/\b(quantos|quantas|total)\b/.test(n)){
+    const tot = montes.length;
+    if(tot === 0){
+      setUI('','info','Nenhum monte cadastrado','');
+      falar('Nenhum monte ainda.', finalizarComando);
+    } else {
+      setUI('verde', tot+' monte'+(tot>1?'s':''),
+        montes.map(m => 'Monte '+m.num+' → '+m.rua).join('\n'),'verde');
+      falar('Tem '+tot+' monte'+(tot>1?'s':'')+'. '+
+        montes.map(m => 'Monte '+m.num+', '+m.rua).join('. '), finalizarComando);
+    }
+    micSet('ok','📋','info');
+    return;
+  }
+
+  micSet('err','❌','?');
+  setUI('verm','não entendi','Use: "rua jales" ou "volumoso rua jales"\nou "onde está rua jales"','verm');
+  falar('Não entendi. Use o gatilho rua.', finalizarComando);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TELA RESUMO — Lista de montes
+// ═══════════════════════════════════════════════════════════════════════
+function abrirResumo(){ ir('tela-resumo'); renderResumo(); }
+
+function renderResumo(){
+  const lista = document.getElementById('lista-montes');
+  const totBox = document.getElementById('totais-gerais');
+  if(montes.length === 0 && (!monteAvulsos || monteAvulsos.ruas.length === 0)){
+    totBox.style.display = 'none';
+    lista.innerHTML = '<div class="vazio"><span class="vazio-i">📭</span>Nenhum monte cadastrado.<br>Use o scanner ou o assistente de voz.</div>';
+    return;
+  }
+  const tP = montes.reduce((s,m)=>s+(m.pequenos||0), 0) + (monteAvulsos?monteAvulsos.pequenos||0:0);
+  const tV = montes.reduce((s,m)=>s+(m.volumosos||0), 0) + (monteAvulsos?monteAvulsos.volumosos||0:0);
+  document.getElementById('tp').textContent = tP;
+  document.getElementById('tv').textContent = tV;
+  document.getElementById('tm').textContent = montes.length + (monteAvulsos && monteAvulsos.ruas.length > 0 ? 1 : 0);
+  totBox.style.display = 'flex';
+
+  lista.innerHTML = montes.map(m => {
+    const p = m.pequenos||0, v = m.volumosos||0;
+    const ns = (m.numerosVol||[]).filter(Boolean);
+    const numsHtml = ns.length > 0
+      ? '<div id="nums-vol-'+m.num+'" style="font-size:14px;color:#fff;font-weight:800;padding:2px 4px 8px 4px;letter-spacing:.03em">🏠 Nº '+ns.join(' · ')+'</div>'
+      : '<div id="nums-vol-'+m.num+'"></div>';
+    return '<div class="monte-card"><div class="monte-head">'+
+      '<span class="monte-badge" style="cursor:pointer" onclick="promptEditarNum('+m.num+')" title="Toque para editar">Monte '+m.num+' ✏️</span>'+
+      '<span class="monte-rua">'+m.rua+'</span>'+
+      '<button class="monte-del" onclick="deletarMonte('+m.num+')">✕</button>'+
+      '</div><div class="monte-counters">'+
+      '<div class="counter-row"><div class="counter-label">📦 Pequenos</div><div class="counter-ctrl">'+
+      '<button class="c-btn" onclick="ajustar('+m.num+',-1,\'p\')">−</button>'+
+      '<div class="c-val azul" id="vp-'+m.num+'">'+p+'</div>'+
+      '<button class="c-btn" onclick="ajustar('+m.num+',1,\'p\')">+</button>'+
+      '</div></div>'+
+      '<div class="counter-row"><div class="counter-label">🏋️ Volumosos</div><div class="counter-ctrl">'+
+      '<button class="c-btn" onclick="ajustar('+m.num+',-1,\'v\')">−</button>'+
+      '<div class="c-val roxo" id="vv-'+m.num+'">'+v+'</div>'+
+      '<button class="c-btn" onclick="ajustar('+m.num+',1,\'v\')">+</button>'+
+      '</div></div>'+ numsHtml + '</div></div>';
+  }).join('');
+  lista.innerHTML += renderCardAvulsos();
+}
+
+function renderCardAvulsos(){
+  if(!monteAvulsos || !monteAvulsos.ruas || monteAvulsos.ruas.length === 0) return '';
+  const num = numAvulsosAtual();
+  const p = monteAvulsos.pequenos||0;
+  const v = monteAvulsos.volumosos||0;
+  const ns = (monteAvulsos.numerosVol||[]).filter(Boolean);
+  const numsHtml = ns.length>0 ? '<div style="font-size:14px;color:#fff;font-weight:800;padding:2px 4px 8px 4px;letter-spacing:.03em">🏠 Nº '+ns.join(' · ')+'</div>' : '';
+  const ruasHtml = monteAvulsos.ruas.map(r=>
+    '<span style="display:inline-block;background:rgba(255,214,10,.13);color:var(--amarelo);border-radius:5px;padding:2px 8px;font-size:11px;font-weight:700;margin:2px 3px 2px 0">'+r+'</span>'
+  ).join('');
+  return '<div class="monte-card" style="border-color:rgba(255,214,10,.45);margin-top:4px">'+
+    '<div class="monte-head">'+
+    '<span class="monte-badge" style="background:linear-gradient(130deg,var(--amarelo),#f5a623);color:#1a1a2e;cursor:default">Monte '+num+'</span>'+
+    '<span class="monte-rua">🎒 Avulsos</span>'+
+    '<button class="monte-del" onclick="limparAvulsos()">✕</button>'+
+    '</div><div class="monte-counters">'+
+    '<div class="counter-row"><div class="counter-label">📦 Pequenos</div><div class="counter-ctrl">'+
+    '<button class="c-btn" onclick="ajustarAvulsos(-1,\'p\')">−</button>'+
+    '<div class="c-val azul">'+p+'</div>'+
+    '<button class="c-btn" onclick="ajustarAvulsos(1,\'p\')">+</button>'+
+    '</div></div>'+
+    '<div class="counter-row"><div class="counter-label">🏋️ Volumosos</div><div class="counter-ctrl">'+
+    '<button class="c-btn" onclick="ajustarAvulsos(-1,\'v\')">−</button>'+
+    '<div class="c-val roxo">'+v+'</div>'+
+    '<button class="c-btn" onclick="ajustarAvulsos(1,\'v\')">+</button>'+
+    '</div></div>'+ numsHtml + '</div>'+
+    '<div style="padding:4px 4px 8px 4px;border-top:1px solid rgba(255,214,10,.2);margin-top:6px">'+
+    '<div style="font-size:11px;font-weight:700;color:var(--amarelo);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">Ruas avulsas neste monte</div>'+
+    ruasHtml + '</div></div>';
+}
+
+function numAvulsosAtual(){ return montes.length ? Math.max(...montes.map(m=>m.num))+1 : 1; }
+
+function limparAvulsos(){
+  if(!confirm('Remover monte Avulsos?')) return;
+  monteAvulsos = null; salvar(); renderResumo();
+}
+function ajustarAvulsos(delta, tipo){
+  if(!monteAvulsos) return;
+  if(tipo === 'p'){ monteAvulsos.pequenos = Math.max(0, (monteAvulsos.pequenos||0)+delta); }
+  else {
+    const prev = monteAvulsos.volumosos||0;
+    monteAvulsos.volumosos = Math.max(0, prev+delta);
+    if(delta < 0 && monteAvulsos.volumosos < prev && monteAvulsos.numerosVol && monteAvulsos.numerosVol.length > 0){
+      monteAvulsos.numerosVol.pop();
+    }
+  }
+  salvar(); renderResumo();
+}
+function ajustar(num, delta, tipo){
+  const m = montes.find(m => m.num === num); if(!m) return;
+  if(tipo === 'p'){
+    m.pequenos = Math.max(0, (m.pequenos||0)+delta);
+    document.getElementById('vp-'+num).textContent = m.pequenos;
+    document.getElementById('tp').textContent = montes.reduce((s,m)=>s+(m.pequenos||0), 0) + (monteAvulsos?monteAvulsos.pequenos||0:0);
+  } else {
+    const prevVol = m.volumosos||0;
+    m.volumosos = Math.max(0, prevVol + delta);
+    if(delta < 0 && m.volumosos < prevVol){
+      if(m.numerosVol && m.numerosVol.length > 0) m.numerosVol.pop();
+    }
+    document.getElementById('vv-'+num).textContent = m.volumosos;
+    document.getElementById('tv').textContent = montes.reduce((s,m)=>s+(m.volumosos||0), 0) + (monteAvulsos?monteAvulsos.volumosos||0:0);
+    const numsEl = document.getElementById('nums-vol-'+num);
+    if(numsEl){
+      const ns = (m.numerosVol||[]).filter(Boolean);
+      numsEl.style.cssText = ns.length>0 ? 'font-size:14px;color:#fff;font-weight:800;padding:2px 4px 8px 4px;letter-spacing:.03em' : '';
+      numsEl.textContent = ns.length>0 ? '🏠 Nº ' + ns.join(' · ') : '';
+    }
+  }
+  salvar();
+}
+function deletarMonte(num){
+  if(!confirm('Remover Monte '+num+'?')) return;
+  montes = montes.filter(m => m.num !== num); salvar(); renderResumo();
+}
+function promptEditarNum(numAtual){
+  const novoStr = prompt('Novo número para o Monte '+numAtual+':', numAtual);
+  if(novoStr === null) return;
+  const novoNum = parseInt(novoStr.trim());
+  if(isNaN(novoNum) || novoNum <= 0){ toast('❌ Número inválido'); return; }
+  if(novoNum === numAtual) return;
+  if(montes.some(m => m.num === novoNum)){ toast('❌ Monte '+novoNum+' já existe'); return; }
+  const m = montes.find(m => m.num === numAtual); if(!m) return;
+  if(orgInfo[numAtual]){ orgInfo[novoNum] = orgInfo[numAtual]; delete orgInfo[numAtual]; salvarOrg(); }
+  m.num = novoNum; montes.sort((a,b)=>a.num-b.num); salvar(); renderResumo();
+  toast('✅ Renumerado para Monte '+novoNum);
+}
+function confirmarLimpar(){
+  mostrarModal('🗑️ Apagar tudo?',
+    'Isso remove TODOS os montes cadastrados. Não dá pra desfazer.',
+    'Apagar tudo',
+    (ok)=>{ if(ok){ montes = []; monteAvulsos = null; salvar(); renderResumo(); toast('🗑️ Tudo apagado'); } });
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  COPIAR LISTA DE MONTES
+// ═══════════════════════════════════════════════════════════════════════
+function copiarMontes(){
+  if(montes.length === 0 && (!monteAvulsos || monteAvulsos.ruas.length === 0)){
+    toast('⚠️ Nenhum monte para copiar'); return;
+  }
+  const agora = new Date().toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  let txt = '📋 Lista dos Montes — '+agora+'\n';
+  txt += '─'.repeat(34)+'\n';
+  for(const m of montes){
+    const p = m.pequenos||0, v = m.volumosos||0;
+    txt += '\nMonte '+m.num+' — '+m.rua+'\n';
+    txt += '  📦 Pequenos: '+p+'\n';
+    const ns = (m.numerosVol||[]).filter(Boolean);
+    txt += '  🏋️ Volumosos: '+v+(ns.length>0 ? ' (nº '+ns.join(', ')+')' : '')+'\n';
+  }
+  txt += '\n'+'─'.repeat(34)+'\n';
+  if(monteAvulsos && monteAvulsos.ruas && monteAvulsos.ruas.length > 0){
+    const nAv = numAvulsosAtual();
+    const pAv = monteAvulsos.pequenos||0;
+    const vAv = monteAvulsos.volumosos||0;
+    const nsAv = (monteAvulsos.numerosVol||[]).filter(Boolean);
+    txt += '\nMonte '+nAv+' — 🎒 Avulsos\n';
+    txt += '  📦 Pequenos: '+pAv+'\n';
+    txt += '  🏋️ Volumosos: '+vAv+(nsAv.length>0 ? ' (nº '+nsAv.join(', ')+')' : '')+'\n';
+    txt += '  Ruas: '+monteAvulsos.ruas.join(', ')+'\n';
+  }
+  const totalMontes = montes.length + (monteAvulsos && monteAvulsos.ruas.length>0 ? 1 : 0);
+  const tP = montes.reduce((s,m)=>s+(m.pequenos||0), 0) + (monteAvulsos?monteAvulsos.pequenos||0:0);
+  const tV = montes.reduce((s,m)=>s+(m.volumosos||0), 0) + (monteAvulsos?monteAvulsos.volumosos||0:0);
+  txt += 'Total: '+totalMontes+' monte'+(totalMontes>1?'s':'');
+  txt += ' | 📦 '+tP+' pequeno'+(tP!==1?'s':'');
+  txt += ' | 🏋️ '+tV+' volumoso'+(tV!==1?'s':'');
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>{
+      const btn = document.getElementById('btn-copiar');
+      btn.textContent = '✅ Copiado!'; btn.style.color = 'var(--verde)';
+      setTimeout(()=>{ btn.textContent = '📋 Copiar'; btn.style.color = 'var(--azul)'; }, 2500);
+    }).catch(()=> copiarFallback(txt));
+  } else { copiarFallback(txt); }
+}
+function copiarFallback(txt){
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast('📋 Lista copiada!'); }
+  catch(e){ toast('❌ Não foi possível copiar'); }
+  document.body.removeChild(ta);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  TELA ORGANIZAÇÃO
+// ═══════════════════════════════════════════════════════════════════════
+function irOrg(){ ir('tela-org'); renderOrg(); }
+function voltarOrg(){ salvarOrg(); ir('tela-resumo'); renderResumo(); }
+function salvarOrgField(chave, campo, val){
+  if(!orgInfo[chave]) orgInfo[chave] = {};
+  orgInfo[chave][campo] = val;
+  salvarOrg(); renderResultado();
+}
+function renderOrg(){
+  const avulsos = montes.filter(m => (m.pequenos||0)+(m.volumosos||0) === 1);
+  const normais = montes.filter(m => (m.pequenos||0)+(m.volumosos||0) !== 1);
+  const secAv = document.getElementById('sec-avulsos');
+  if(avulsos.length > 0 || (monteAvulsos && monteAvulsos.ruas.length>0)){
+    secAv.style.display = 'block';
+    const todasAvulsasNomes = [
+      ...avulsos.map(m => 'Monte '+m.num+' · '+m.rua),
+      ...((monteAvulsos && monteAvulsos.ruas) ? monteAvulsos.ruas : [])
+    ];
+    document.getElementById('avulsos-nomes').innerHTML =
+      todasAvulsasNomes.map(s => '<span class="avulsos-tag">'+s+'</span>').join('');
+    document.getElementById('avulsos-local').value = (orgInfo['avulsos']||{}).local||'';
+  } else {
+    secAv.style.display = 'none';
+  }
+  document.getElementById('org-outros-title').textContent =
+    normais.length > 0 ? 'Onde vai cada monte?' : (avulsos.length > 0 ? '' : 'Nenhum monte cadastrado');
+  const cardsEl = document.getElementById('org-cards');
+  if(normais.length === 0){ cardsEl.innerHTML = ''; }
+  else {
+    cardsEl.innerHTML = normais.map(m => {
+      const p = m.pequenos||0, v = m.volumosos||0;
+      const info = orgInfo[m.num]||{};
+      const peqField = p>0 ? '<div class="org-field"><div class="field-label"><span style="color:var(--azul)">📦</span> '+p+' pequeno'+(p>1?'s':'')+' — onde ficam?</div><input class="org-input peq" type="text" placeholder=\'Ex: "Saco de lixo 1" ou "Sacola azul"\' value="'+(info.peq||'')+'" oninput="salvarOrgField('+m.num+',\'peq\',this.value)"></div>' : '';
+      const volField = v>0 ? '<div class="org-field"><div class="field-label"><span style="color:var(--roxo)">🏋️</span> '+v+' volumoso'+(v>1?'s':'')+' — onde ficam?</div><input class="org-input vol" type="text" placeholder=\'Ex: "Banco de trás" ou "Porta-malas"\' value="'+(info.vol||'')+'" oninput="salvarOrgField('+m.num+',\'vol\',this.value)"></div>' : '';
+      return '<div class="org-card"><div class="org-card-head"><span class="org-badge">Monte '+m.num+'</span><span class="org-rua">'+m.rua+'</span></div>'+peqField+volField+'</div>';
+    }).join('');
+  }
+  renderResultado();
+}
+function renderResultado(){
+  const sec = document.getElementById('sec-resultado');
+  const el = document.getElementById('org-resultado');
+  const avulsos = montes.filter(m => (m.pequenos||0)+(m.volumosos||0) === 1);
+  const normais = montes.filter(m => (m.pequenos||0)+(m.volumosos||0) !== 1);
+  const avLocal = (orgInfo['avulsos']||{}).local||'';
+  const temAlgo = ((avulsos.length>0 || (monteAvulsos && monteAvulsos.ruas.length>0)) && avLocal) ||
+                  normais.some(m => { const i = orgInfo[m.num]||{}; return i.peq||i.vol; });
+  if(!temAlgo){ sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  let html = '';
+  if((avulsos.length>0 || (monteAvulsos && monteAvulsos.ruas.length>0)) && avLocal){
+    html += '<div class="resultado-card"><div class="res-monte-head"><span class="res-badge" style="background:linear-gradient(135deg,#554400,#998800)">Avulsos</span><span class="res-rua">📍 '+avLocal+'</span></div></div>';
+  }
+  for(const m of normais){
+    const info = orgInfo[m.num]||{};
+    const p = m.pequenos||0, v = m.volumosos||0;
+    if(!info.peq && !info.vol) continue;
+    let linhas = '';
+    if(p>0) linhas += '<div class="res-linha"><span class="res-qtd azul">'+p+' 📦</span><span class="res-sep">→</span><span class="'+(info.peq?'res-local':'res-sem')+'">'+(info.peq||'(não informado)')+'</span></div>';
+    if(v>0) linhas += '<div class="res-linha"><span class="res-qtd roxo">'+v+' 🏋️</span><span class="res-sep">→</span><span class="'+(info.vol?'res-local':'res-sem')+'">'+(info.vol||'(não informado)')+'</span></div>';
+    html += '<div class="resultado-card"><div class="res-monte-head"><span class="res-badge">Monte '+m.num+'</span><span class="res-rua">'+m.rua+'</span></div><div class="res-linhas">'+linhas+'</div></div>';
+  }
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  SCANNER — Câmera + ZXing + XLSX
+// ═══════════════════════════════════════════════════════════════════════
+function setTipoScan(tipo){
+  modoScanTipo = tipo;
+  const btnPeq = document.getElementById('btn-tipo-peq');
+  const btnVol = document.getElementById('btn-tipo-vol');
+  if(tipo === 'pequeno'){
+    btnPeq.style.cssText = 'flex:1;border-radius:12px;padding:12px 8px;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;background:linear-gradient(130deg,var(--azul),#36b2aa);border:none;color:#fff;box-shadow:0 0 0 3px rgba(78,205,196,.35)';
+    btnVol.style.cssText = 'flex:1;border-radius:12px;padding:12px 8px;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;background:var(--card2);border:1.5px solid var(--borda2);color:var(--muted2)';
+  } else {
+    btnVol.style.cssText = 'flex:1;border-radius:12px;padding:12px 8px;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;background:linear-gradient(130deg,var(--roxo),#8b3cf7);border:none;color:#fff;box-shadow:0 0 0 3px rgba(168,85,247,.35)';
+    btnPeq.style.cssText = 'flex:1;border-radius:12px;padding:12px 8px;font-family:\'DM Sans\',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;background:var(--card2);border:1.5px solid var(--borda2);color:var(--muted2)';
+  }
+}
+
+let scanStream = null;
+let scanInterval = null;
+let scannerAtivo = false;
+let historicoScans = [];
+
+function abrirScanner(){
+  ir('tela-scanner');
+  const qtd = Object.keys(tabelaCodigos).length;
+  // Indica se rota está carregada
+  const rotaBar = document.getElementById('rota-info-bar');
+  if(dadosRota && dadosRota.paradas && dadosRota.paradas.length > 0){
+    rotaBar.style.display = 'block';
+  } else {
+    rotaBar.style.display = 'none';
+  }
+  if(qtd > 0 && nomeArquivoXlsx){
+    document.getElementById('tabela-status').textContent = '✅ ' + qtd + ' códigos prontos para escanear ('+nomeArquivoXlsx+')';
+    document.getElementById('tabela-status').style.display = 'block';
+    document.getElementById('scanner-cam-area').style.display = 'block';
+    if(!scanStream) iniciarCameraScanner();
+  } else {
+    document.getElementById('tabela-status').style.display = 'none';
+    document.getElementById('scanner-cam-area').style.display = 'none';
+    setScanStatus('','📷','Carregue o arquivo .xlsx para começar');
+  }
+}
+function fecharScanner(){ pararCameraScanner(); ir('tela-principal'); }
+
+function carregarXlsx(input){
+  const file = input.files[0]; if(!file) return;
+  document.getElementById('tabela-status').textContent = 'Carregando '+file.name+'...';
+  document.getElementById('tabela-status').style.display = 'block';
+  const reader = new FileReader();
+  reader.onload = function(e){ processarXlsx(e.target.result, file.name); };
+  reader.readAsArrayBuffer(file);
+}
+function processarXlsx(arrayBuffer, fileName){
+  try{
+    const workbook = XLSX.read(arrayBuffer, {type:'array'});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:false});
+    tabelaCodigos = {};
+    let headerRow = -1, colCodigo = -1, colEndereco = -1, colBairro = -1;
+    for(let i=0; i<Math.min(5, rows.length); i++){
+      const row = rows[i].map(c => (c||'').toString().toLowerCase().trim());
+      const cIdx = row.findIndex(c => c.includes('spx') || c.includes('tn') || c.includes('codigo') || c.includes('code') || c.includes('barcode') || c.includes('tracking'));
+      const eIdx = row.findIndex(c => c.includes('address') || c.includes('endereco') || c.includes('endereço') || c.includes('destino') || c.includes('destination'));
+      const bIdx = row.findIndex(c => c.includes('bairro') || c.includes('neighborhood') || c.includes('district'));
+      if(cIdx >= 0 || eIdx >= 0){ headerRow = i; colCodigo = cIdx; colEndereco = eIdx; colBairro = bIdx; break; }
+    }
+    if(colCodigo < 0){
+      for(let i=0; i<rows.length; i++){
+        for(let j=0; j<rows[i].length; j++){
+          const v = (rows[i][j]||'').toString().trim();
+          if(/^BR\d+[A-Z]?$/.test(v)){ headerRow = i-1<0?0:i-1; colCodigo = j; colEndereco = j+1<rows[i].length?j+1:-1; break; }
+        }
+        if(colCodigo >= 0) break;
+      }
+    }
+    tabelaCodigos = {};
+    let count = 0;
+    for(let i = headerRow+1; i < rows.length; i++){
+      const row = rows[i]; if(!row || row.length === 0) continue;
+      let codigo = colCodigo >= 0 ? (row[colCodigo]||'').toString().trim() : '';
+      let endereco = colEndereco >= 0 ? (row[colEndereco]||'').toString().trim() : '';
+      let bairro = colBairro >= 0 ? (row[colBairro]||'').toString().trim() : '';
+      if(!endereco && colCodigo >= 0 && colCodigo+1 < row.length){
+        endereco = (row[colCodigo+1]||'').toString().trim();
+      }
+      if(codigo && endereco){ tabelaCodigos[codigo.toUpperCase()] = { endereco, bairro }; count++; }
+    }
+    const status = document.getElementById('tabela-status');
+    if(count > 0){
+      try{ localStorage.setItem('tabelaCodigos_v1', JSON.stringify(tabelaCodigos)); }catch(e){}
+      if(nomeArquivoXlsx !== fileName){
+        monteAvulsos = null; localStorage.removeItem('monteAvulsos_v1');
+      }
+      nomeArquivoXlsx = fileName;
+      localStorage.setItem('nomeArquivoXlsx_v1', fileName);
+      codigosAdicionados = new Set();
+      localStorage.setItem('codigosAdicionados_v1', '[]');
+      calcularRuasAvulsas();
+      status.textContent = '✅ ' + count + ' códigos prontos para escanear';
+      status.style.color = 'var(--verde)';
+      status.style.display = 'block';
+      document.getElementById('scanner-cam-area').style.display = 'block';
+      if(!scanStream) iniciarCameraScanner();
+    } else {
+      status.textContent = '⚠️ Não foi possível ler os dados';
+      status.style.color = 'var(--verm)';
+    }
+  } catch(err){
+    document.getElementById('tabela-status').textContent = 'Erro: '+err.message;
+  }
+}
+
+function iniciarCameraScanner(){
+  if(scanStream) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setScanStatus('verm','❌','Câmera não suportada'); return;
+  }
+  if(!window.BarcodeDetector) carregarBarcodeLib();
+  navigator.mediaDevices.getUserMedia({
+    video:{ facingMode:'environment', width:{ideal:1280}, height:{ideal:720} }
+  }).then(stream => {
+    scanStream = stream; scannerAtivo = true;
+    const video = document.getElementById('scanner-video');
+    video.srcObject = stream; video.play();
+    setScanStatus('ativo','📷','Aponte para o código de barras');
+    iniciarDecodificacao();
+  }).catch(err => {
+    setScanStatus('verm','❌','Erro câmera: '+err.message);
+  });
+}
+function carregarBarcodeLib(){
+  if(window._barcodeLibLoading) return;
+  window._barcodeLibLoading = true;
+  const script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/zxing-js/0.18.6/index.min.js';
+  script.onload = () => { window._zxingLoaded = true; };
+  script.onerror = () => { window._zxingLoaded = false; };
+  document.head.appendChild(script);
+}
+function iniciarDecodificacao(){
+  if(scanInterval) clearInterval(scanInterval);
+  if(window.BarcodeDetector){
+    const detector = new BarcodeDetector({formats:['code_128','code_39','ean_13','ean_8','qr_code','data_matrix','aztec','itf','upc_a','upc_e','code_93','pdf417']});
+    scanInterval = setInterval(async () => {
+      if(!scannerAtivo) return;
+      const video = document.getElementById('scanner-video');
+      if(video.readyState < 2) return;
+      try{
+        const barcodes = await detector.detect(video);
+        if(barcodes.length > 0) processarCodigoDetectado(barcodes[0].rawValue);
+      } catch(e){}
+    }, 300);
+    return;
+  }
+  scanInterval = setInterval(() => {
+    if(!scannerAtivo) return;
+    const video = document.getElementById('scanner-video');
+    if(video.readyState < 2) return;
+    const canvas = document.getElementById('scanner-canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d'); ctx.drawImage(video, 0, 0);
+    if(window._zxingLoaded && window.ZXing){
+      try{
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        ZXing.decodeAsync(imageData).then(result => {
+          if(result && result.text) processarCodigoDetectado(result.text);
+        }).catch(()=>{});
+      } catch(e){}
+    }
+  }, 500);
+}
+function processarCodigoDetectado(codigo){
+  if(!codigo) return;
+  const codLimpo = codigo.trim().toUpperCase();
+  if(window._ultimoCodigo === codLimpo && Date.now() - (window._ultimoTs||0) < 3000) return;
+  window._ultimoCodigo = codLimpo; window._ultimoTs = Date.now();
+  buscarCodigo(codLimpo);
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  BUSCA DE CÓDIGO — Integra com rota (parada+monte) se disponível
+// ═══════════════════════════════════════════════════════════════════════
+function buscarCodigo(codLimpo){
+  let dados = tabelaCodigos[codLimpo];
+  if(!dados){
+    for(const [k, v] of Object.entries(tabelaCodigos)){
+      if(k === codLimpo || k.startsWith(codLimpo) || codLimpo.startsWith(k)){ dados = v; break; }
+    }
+  }
+
+  if(dados){
+    const endereco = dados.endereco;
+    const bairro = dados.bairro || '';
+
+    // ── MODO ROTA: se há rota carregada, busca pacote pela rota ───────────
+    if(dadosRota && dadosRota.pacotes && dadosRota.pacotes.length > 0){
+      const pacRota = dadosRota.pacotes.find(p =>
+        p.codigo === codLimpo ||
+        codLimpo.startsWith(p.codigo) ||
+        p.codigo.startsWith(codLimpo)
+      );
+      if(pacRota){
+        const parada = dadosRota.paradas[pacRota.paradaIdx];
+        if(parada){
+          // Anti-duplicata (verifica pelo código)
+          if(codigosAdicionados.has(codLimpo)){
+            const info = '📍 Parada '+parada.parada+' — Monte '+parada.monte+'\n→ '+parada.rua+(parada.numero?', '+parada.numero:'');
+            setScanStatus('amarelo','⚠️', '⚠️ JÁ ESCANEADO\n'+info);
+            mostrarResultadoRota(codLimpo, parada, true, pacRota.tipoPacote);
+            adicionarHistorico(codLimpo, endereco, 'Parada '+parada.parada+' — Monte '+parada.monte, 'duplicado');
+            falar('Já escaneado. '+parada.rua+', número '+(parada.numero||'sem número')+', monte '+parada.monte+', parada '+parada.parada+'.', null);
+            if(navigator.vibrate) navigator.vibrate([200,100,200]);
+            return;
+          }
+          codigosAdicionados.add(codLimpo);
+          try{ localStorage.setItem('codigosAdicionados_v1', JSON.stringify([...codigosAdicionados])); }catch(e){}
+
+          // Atualiza tipo do pacote se for volumoso
+          pacRota.tipoPacote = modoScanTipo === 'volumoso' ? 'volumoso' : 'pequeno';
+          if(modoScanTipo === 'volumoso') parada.temVolumos = true;
+
+          // Atualiza monte correspondente também (compatibilidade com lista de montes)
+          adicionarAoMonteDeRota(parada, modoScanTipo === 'volumoso', parada.numero);
+
+          salvarRota();
+          const tipo = modoScanTipo === 'volumoso' ? '🏋️' : '📦';
+          setScanStatus('verde','✅', tipo+' '+parada.rua+(parada.numero?', '+parada.numero:'')+'\n→ Monte '+parada.monte+' — Parada '+parada.parada);
+          mostrarResultadoRota(codLimpo, parada, false, pacRota.tipoPacote);
+          adicionarHistorico(codLimpo, endereco, 'Monte '+parada.monte+' — Parada '+parada.parada, true);
+          const falaTipo = modoScanTipo === 'volumoso' ? ' volumoso' : '';
+          const numFala = parada.numero ? (', número '+parada.numero) : '';
+          falar(parada.rua + numFala + '. Monte '+parada.monte+'. Parada '+parada.parada+falaTipo+'.', null);
+          toast('✅ '+parada.rua+' — Monte '+parada.monte+' — Parada '+parada.parada);
+          if(navigator.vibrate) navigator.vibrate([80,30,80]);
+          return;
+        }
+      }
+      // Se rota carregada mas código não está na rota → cai pro modo clássico
+    }
+
+    // ── MODO CLÁSSICO (sem rota) ─────────────────────────────────────────
+    if(codigosAdicionados.has(codLimpo)){
+      const monteExistente = encontrarMontePorEndereco(endereco);
+      const infoMonte = monteExistente ? 'Monte '+monteExistente.num+' — '+monteExistente.rua : 'monte existente';
+      setScanStatus('amarelo','⚠️', 'PACOTE JA ADICIONADO!\n' + extrairNomeRua(endereco) + '\n→ '+infoMonte);
+      mostrarResultadoDuplicado(codLimpo, endereco, bairro, infoMonte);
+      adicionarHistorico(codLimpo, endereco, '⚠️ JA ADICIONADO — '+infoMonte, 'duplicado');
+      falar('Pacote já adicionado. '+extrairNomeRua(endereco)+'. '+infoMonte+'.', null);
+      toast('⚠️ Já adicionado — '+extrairNomeRua(endereco));
+      if(navigator.vibrate) navigator.vibrate([200,100,200]);
+      return;
+    }
+    const monteInfo = encontrarOuCriarMontePorEndereco(endereco);
+    codigosAdicionados.add(codLimpo);
+    try{ localStorage.setItem('codigosAdicionados_v1', JSON.stringify([...codigosAdicionados])); }catch(e){}
+    setScanStatus('verde','✅', '📍 '+endereco+(bairro?' — '+bairro:'')+'\n→ '+monteInfo);
+    mostrarResultado(codLimpo, endereco, bairro, monteInfo, true);
+    adicionarHistorico(codLimpo, endereco, monteInfo, true);
+    if(monteInfo.startsWith('AVULSO')){
+      const ruaFala = monteInfo.replace('AVULSO — ', '');
+      const falaVol = modoScanTipo === 'volumoso' ? ' volumoso.' : '.';
+      falar('Pacote avulso. '+ruaFala+falaVol, null);
+    } else {
+      const falaExtra = modoScanTipo === 'volumoso' ? ' volumoso.' : '.';
+      falar(monteInfo.replace('—',',').replace('CRIADO','criado').replace('(🏋️ volumoso)','').replace('(📦 pequeno)','') + falaExtra, null);
+    }
+    toast('✅ '+extrairNomeRua(endereco)+' — '+monteInfo);
+    if(navigator.vibrate) navigator.vibrate([80,30,80]);
+
+  } else {
+    if(Object.keys(tabelaCodigos).length === 0){
+      setScanStatus('verm','⚠️','Carregue o arquivo .xlsx primeiro!');
+    } else {
+      setScanStatus('verm','❌','Código não encontrado:\n'+codLimpo);
+      mostrarResultado(codLimpo, null, null, null, false);
+      adicionarHistorico(codLimpo, null, null, false);
+      if(navigator.vibrate) navigator.vibrate(200);
+    }
+  }
+}
+
+// Adiciona o pacote ao monte correspondente (modo rota)
+// Para manter a lista de montes consistente quando o usuário também usa Modo Rota
+function adicionarAoMonteDeRota(parada, isVol, numCasa){
+  const nomeRua = parada.rua;
+  const numMonte = parada.monte;
+  let m = montes.find(mm => mm.num === numMonte);
+  if(!m){
+    m = { num: numMonte, rua: nomeRua, pequenos:0, volumosos:0, numerosVol:[] };
+    montes.push(m);
+    montes.sort((a,b)=>a.num-b.num);
+  }
+  if(isVol){
+    m.volumosos = (m.volumosos||0) + 1;
+    if(!m.numerosVol) m.numerosVol = [];
+    if(numCasa) m.numerosVol.push(numCasa);
+  } else {
+    m.pequenos = (m.pequenos||0) + 1;
+  }
+  salvar();
+}
+
+function encontrarMontePorEndereco(endereco){
+  const nomeRua = extrairNomeRua(endereco);
+  const busca = buscarRuaEstrita(nomeRua);
+  return busca ? busca.monte : null;
+}
+
+function encontrarOuCriarMontePorEndereco(endereco){
+  const nomeRuaBruto = extrairNomeRua(endereco);
+  const isVol = modoScanTipo === 'volumoso';
+  const numCasa = isVol ? extrairNumeroEndereco(endereco) : null;
+  const normBruto = norm(nomeRuaBruto);
+  const normCanon = canonicaRua[normBruto] || normBruto;
+  const nomeCapitalize = canonicaRuaCap[normBruto] || cap(nomeRuaBruto);
+
+  const busca = buscarRuaEstrita(nomeCapitalize);
+  if(busca){
+    const m = busca.monte;
+    if(isVol){
+      m.volumosos = (m.volumosos||0) + 1;
+      if(!m.numerosVol) m.numerosVol = [];
+      if(numCasa) m.numerosVol.push(numCasa);
+    } else { m.pequenos = (m.pequenos||0) + 1; }
+    salvar();
+    const tipoTxt = isVol ? '🏋️ volumoso' : '📦 pequeno';
+    return 'Monte '+m.num+' — '+m.rua+' ('+tipoTxt+')';
+  }
+  if(ruasAvulsas.has(normCanon)){
+    if(!monteAvulsos) monteAvulsos = { pequenos:0, volumosos:0, numerosVol:[], ruas:[] };
+    if(isVol){
+      monteAvulsos.volumosos++;
+      if(!monteAvulsos.numerosVol) monteAvulsos.numerosVol = [];
+      if(numCasa) monteAvulsos.numerosVol.push(numCasa);
+    } else { monteAvulsos.pequenos++; }
+    if(!monteAvulsos.ruas.includes(nomeCapitalize)){ monteAvulsos.ruas.push(nomeCapitalize); }
+    salvar();
+    return 'AVULSO — '+nomeCapitalize;
+  }
+  const novoNum = proximoNum();
+  const novoMonte = { num:novoNum, rua:nomeCapitalize,
+    pequenos: isVol ? 0 : 1, volumosos: isVol ? 1 : 0,
+    numerosVol: (isVol && numCasa) ? [numCasa] : [] };
+  montes.push(novoMonte); montes.sort((a,b)=>a.num-b.num); salvar();
+  const tipoTxt = isVol ? '🏋️ volumoso' : '📦 pequeno';
+  return 'Monte '+novoNum+' CRIADO — '+nomeCapitalize+' ('+tipoTxt+')';
+}
+
+function setScanStatus(tipo, icon, msg){
+  const card = document.getElementById('scanner-status');
+  const label = document.getElementById('scan-label');
+  const msgEl = document.getElementById('scan-msg');
+  if(!card) return;
+  card.style.borderColor = tipo === 'verde' ? 'rgba(0,217,126,.4)' :
+                           tipo === 'verm' ? 'rgba(255,71,87,.4)' :
+                           tipo === 'ativo' ? 'rgba(0,198,255,.4)' :
+                           tipo === 'amarelo' ? 'rgba(255,214,10,.5)' : 'var(--borda)';
+  label.textContent = icon;
+  msgEl.textContent = msg;
+  msgEl.style.color = tipo === 'verde' ? 'var(--verde)' :
+                      tipo === 'verm' ? 'var(--verm)' :
+                      tipo === 'ativo' ? '#00c6ff' :
+                      tipo === 'amarelo' ? 'var(--amarelo)' : 'var(--texto)';
+  msgEl.style.whiteSpace = 'pre-wrap';
+}
+
+function mostrarResultado(codigo, endereco, bairro, monteInfo, encontrado){
+  const area = document.getElementById('scanner-resultado');
+  const card = document.getElementById('resultado-card');
+  area.style.display = 'block';
+  if(encontrado){
+    card.style.borderColor = 'rgba(0,217,126,.4)';
+    card.innerHTML = '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px">Código</div>'+
+      '<div style="font-size:12px;font-weight:700;color:var(--azul);margin-bottom:8px;font-family:monospace">'+codigo+'</div>'+
+      '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Endereço</div>'+
+      '<div style="font-size:14px;font-weight:700;color:var(--texto);margin-bottom:4px">'+(endereco||'')+'</div>'+
+      (bairro ? '<div style="font-size:11px;color:var(--muted2)">'+bairro+'</div>' : '')+
+      '<div style="margin-top:10px;padding:8px 12px;background:rgba(0,217,126,.1);border:1px solid rgba(0,217,126,.3);border-radius:8px;font-size:13px;font-weight:800;color:var(--verde)">'+monteInfo+'</div>';
+  } else {
+    card.style.borderColor = 'rgba(255,71,87,.4)';
+    card.innerHTML = '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px">Código lido</div>'+
+      '<div style="font-size:13px;font-weight:700;color:var(--verm);font-family:monospace">'+codigo+'</div>'+
+      '<div style="margin-top:8px;font-size:12px;color:var(--muted2)">Este código não foi encontrado no arquivo de rota.</div>';
+  }
+}
+function mostrarResultadoDuplicado(codigo, endereco, bairro, monteInfo){
+  const area = document.getElementById('scanner-resultado');
+  const card = document.getElementById('resultado-card');
+  area.style.display = 'block';
+  card.style.borderColor = 'rgba(255,214,10,.5)';
+  card.innerHTML = '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px">Código</div>'+
+    '<div style="font-size:12px;font-weight:700;color:var(--azul);margin-bottom:8px;font-family:monospace">'+codigo+'</div>'+
+    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Endereço</div>'+
+    '<div style="font-size:14px;font-weight:700;color:var(--texto);margin-bottom:4px">'+(endereco||'')+'</div>'+
+    (bairro ? '<div style="font-size:11px;color:var(--muted2)">'+bairro+'</div>' : '')+
+    '<div style="margin-top:10px;padding:8px 12px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.4);border-radius:8px;font-size:13px;font-weight:800;color:var(--amarelo)">⚠️ PACOTE JÁ ADICIONADO\n'+monteInfo+'</div>';
+}
+function mostrarResultadoRota(codigo, parada, duplicado, tipoPacote){
+  const area = document.getElementById('scanner-resultado');
+  const card = document.getElementById('resultado-card');
+  area.style.display = 'block';
+  const corPrincipal = duplicado ? 'rgba(255,214,10,.4)' : 'rgba(0,217,126,.4)';
+  const bgInfo = duplicado ? 'rgba(255,214,10,.12)' : 'rgba(0,217,126,.1)';
+  const corInfo = duplicado ? 'var(--amarelo)' : 'var(--verde)';
+  const prefixo = duplicado ? '⚠️ JÁ ESCANEADO\n' : '';
+  const tipoEmoji = tipoPacote === 'volumoso' ? '🏋️' : '📦';
+  card.style.borderColor = corPrincipal;
+  card.innerHTML = '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px">Código</div>'+
+    '<div style="font-size:12px;font-weight:700;color:var(--azul);margin-bottom:8px;font-family:monospace">'+codigo+'</div>'+
+    '<div style="font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px">Endereço</div>'+
+    '<div style="font-size:14px;font-weight:700;color:var(--texto);margin-bottom:4px">'+parada.rua+(parada.numero?', '+parada.numero:'')+'</div>'+
+    (parada.bairro?'<div style="font-size:11px;color:var(--muted2)">'+parada.bairro+'</div>':'')+
+    '<div style="display:flex;gap:6px;margin-top:10px">'+
+    '<div style="padding:8px 12px;background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.35);border-radius:8px;font-size:13px;font-weight:800;color:var(--roxo);flex:1;text-align:center">Monte '+parada.monte+'</div>'+
+    '<div style="padding:8px 12px;background:rgba(255,106,0,.15);border:1px solid rgba(255,106,0,.35);border-radius:8px;font-size:13px;font-weight:800;color:var(--laranja2);flex:1;text-align:center">Parada '+parada.parada+'</div>'+
+    '</div>'+
+    '<div style="margin-top:8px;padding:6px 10px;background:'+bgInfo+';border-radius:6px;font-size:12px;color:'+corInfo+';font-weight:700;text-align:center">'+prefixo+tipoEmoji+' '+(tipoPacote==='volumoso'?'Volumoso':'Pequeno')+'</div>';
+}
+
+function adicionarHistorico(codigo, endereco, monteInfo, encontrado){
+  historicoScans.unshift({ codigo, endereco, monteInfo, encontrado, ts: new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) });
+  if(historicoScans.length > 50) historicoScans.pop();
+  renderHistorico();
+}
+function renderHistorico(){
+  const area = document.getElementById('historico-area');
+  const lista = document.getElementById('historico-lista');
+  if(historicoScans.length === 0){ area.style.display = 'none'; return; }
+  area.style.display = 'block';
+  lista.innerHTML = historicoScans.map(h => 
+    '<div style="background:var(--card);border:1px solid '+(h.encontrado === true ? 'var(--borda)' : h.encontrado === 'duplicado' ? 'rgba(255,214,10,.4)' : 'rgba(255,71,87,.3)')+';border-radius:10px;padding:9px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px">'+
+    '<span style="font-size:16px">'+(h.encontrado === true ? '✅' : h.encontrado === 'duplicado' ? '⚠️' : '❌')+'</span>'+
+    '<div style="flex:1;min-width:0">'+
+    '<div style="font-size:11px;font-family:monospace;color:var(--azul);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+h.codigo+'</div>'+
+    (h.endereco ? '<div style="font-size:12px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+h.endereco+'</div>' : '<div style="font-size:11px;color:var(--verm)">Não encontrado</div>')+
+    (h.monteInfo ? '<div style="font-size:11px;color:var(--verde);font-weight:700">'+h.monteInfo+'</div>' : '')+
+    '</div>'+
+    '<div style="font-size:10px;color:var(--muted);white-space:nowrap">'+h.ts+'</div>'+
+    '</div>'
+  ).join('');
+}
+function limparHistorico(){ historicoScans = []; renderHistorico(); }
+function pararCameraScanner(){
+  scannerAtivo = false;
+  if(scanInterval){ clearInterval(scanInterval); scanInterval = null; }
+  if(scanStream){ scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  const video = document.getElementById('scanner-video');
+  if(video) video.srcObject = null;
+}
+function buscarCodigoManual(){
+  const inp = document.getElementById('codigo-manual');
+  const cod = inp.value.trim().toUpperCase();
+  if(!cod) return; inp.value = '';
+  if(Object.keys(tabelaCodigos).length === 0){
+    setScanStatus('verm','⚠️','Carregue o arquivo .xlsx primeiro!');
+    toast('⚠️ Carregue o .xlsx primeiro!'); return;
+  }
+  buscarCodigo(cod);
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  IMPORTAÇÃO DE ROTA — XLSX + GEOCODIFICAÇÃO + NEAREST NEIGHBOR
+// ═══════════════════════════════════════════════════════════════════════
+let _xlsxPacotesTemp = null;
+
+function impCarregarXlsx(input){
+  const file = input.files[0]; if(!file) return;
+  document.getElementById('imp-upload-nome').textContent = file.name;
+  document.getElementById('imp-upload-info').textContent = 'Lendo arquivo...';
+  const reader = new FileReader();
+  reader.onload = function(e){ impProcessarXlsx(e.target.result, file.name); };
+  reader.readAsArrayBuffer(file);
+}
+
+function impProcessarXlsx(arrayBuffer, fileName){
+  try{
+    const workbook = XLSX.read(arrayBuffer, {type:'array'});
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:false});
+
+    // Detecta cabeçalho — busca códigos, endereço, CEP, bairro
+    let headerRow = -1, colCodigo = -1, colEndereco = -1, colBairro = -1, colCEP = -1, colCidade = -1;
+    for(let i=0; i<Math.min(8, rows.length); i++){
+      const row = rows[i].map(c => (c||'').toString().toLowerCase().trim());
+      const cIdx = row.findIndex(c => c.includes('spx') || c.includes('tn') || c.includes('codigo') || c.includes('code') || c.includes('barcode') || c.includes('tracking'));
+      const eIdx = row.findIndex(c => c.includes('address') || c.includes('endereco') || c.includes('endereço') || c.includes('destino') || c.includes('destination'));
+      const bIdx = row.findIndex(c => c.includes('bairro') || c.includes('neighborhood') || c.includes('district'));
+      const cepIdx = row.findIndex(c => c.includes('cep') || c.includes('postal') || c.includes('zip'));
+      const cityIdx = row.findIndex(c => c.includes('cidade') || c.includes('city') || c.includes('municipio') || c.includes('município'));
+      if(cIdx >= 0 || eIdx >= 0){
+        headerRow = i; colCodigo = cIdx; colEndereco = eIdx;
+        colBairro = bIdx; colCEP = cepIdx; colCidade = cityIdx;
+        break;
+      }
+    }
+    if(colCodigo < 0){
+      for(let i=0; i<rows.length; i++){
+        for(let j=0; j<rows[i].length; j++){
+          const v = (rows[i][j]||'').toString().trim();
+          if(/^BR\d+[A-Z]?$/.test(v)){ headerRow = i-1<0?0:i-1; colCodigo = j; colEndereco = j+1<rows[i].length?j+1:-1; break; }
+        }
+        if(colCodigo >= 0) break;
+      }
+    }
+
+    const pacotes = [];
+    for(let i = headerRow+1; i < rows.length; i++){
+      const row = rows[i]; if(!row || row.length === 0) continue;
+      let codigo = colCodigo >= 0 ? (row[colCodigo]||'').toString().trim() : '';
+      let endereco = colEndereco >= 0 ? (row[colEndereco]||'').toString().trim() : '';
+      let bairro = colBairro >= 0 ? (row[colBairro]||'').toString().trim() : '';
+      let cep = colCEP >= 0 ? extrairCEP(row[colCEP]) : null;
+      let cidadeRow = colCidade >= 0 ? (row[colCidade]||'').toString().trim() : '';
+      if(!endereco && colCodigo >= 0 && colCodigo+1 < row.length){
+        endereco = (row[colCodigo+1]||'').toString().trim();
+      }
+      // Tenta achar CEP no próprio endereço se não veio em coluna
+      if(!cep) cep = extrairCEP(endereco);
+      if(codigo && endereco){
+        const rua = extrairNomeRua(endereco);
+        const numero = extrairNumeroEndereco(endereco);
+        if(!bairro) bairro = extrairBairroDoEndereco(endereco);
+        pacotes.push({
+          codigo: codigo.toUpperCase(),
+          enderecoRaw: endereco,
+          rua, numero, cep,
+          bairro,
+          cidade: cidadeRow,
+          lat: null, lng: null,
+          paradaIdx: null, parada: null, monte: null,
+          tipoPacote: 'pequeno',
+          status: 'pendente'
+        });
+      }
+    }
+
+    _xlsxPacotesTemp = { pacotes, fileName };
+    document.getElementById('imp-upload-nome').textContent = '✅ '+fileName;
+    document.getElementById('imp-upload-info').textContent = pacotes.length+' pacotes lidos — pronto pra geocodificar';
+    document.getElementById('imp-upload-label').style.borderColor = 'var(--verde)';
+    document.getElementById('btn-geocode').disabled = false;
+  } catch(err){
+    document.getElementById('imp-upload-info').textContent = 'Erro: '+err.message;
+  }
+}
+
+// Radio cards modo rota
+document.addEventListener('DOMContentLoaded', () => {
+  const radios = document.querySelectorAll('.radio-card');
+  radios.forEach(r => r.addEventListener('click', () => {
+    radios.forEach(x => x.classList.remove('sel'));
+    r.classList.add('sel');
+    const input = r.querySelector('input');
+    if(input) input.checked = true;
+  }));
+});
+
+function getModoRotaSelecionado(){
+  const sel = document.querySelector('input[name="modo-rota"]:checked');
+  return sel ? sel.value : 'rua_numero';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  GEOCODIFICAÇÃO — Nominatim com rate limit 1 req/s + cache
+// ═══════════════════════════════════════════════════════════════════════
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+async function geocodificarEndereco(query){
+  // Cache
+  const chave = norm(query);
+  if(geoCache[chave]){ return geoCache[chave]; }
+  const url = 'https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(query)+'&format=json&limit=1&countrycodes=br&addressdetails=1';
+  try{
+    const res = await fetch(url, { headers:{ 'User-Agent':'MonteCertoPro/1.0' } });
+    if(!res.ok) return null;
+    const data = await res.json();
+    if(data && data.length > 0){
+      const r = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), display: data[0].display_name };
+      geoCache[chave] = r; salvarGeoCache();
+      return r;
+    }
+    geoCache[chave] = null; salvarGeoCache();
+    return null;
+  } catch(err){
+    return null;
+  }
+}
+
+async function iniciarGeocodificacao(){
+  if(!_xlsxPacotesTemp){ toast('⚠️ Carregue um XLSX primeiro'); return; }
+  const cidade = document.getElementById('imp-cidade').value.trim();
+  if(!cidade){ toast('⚠️ Informe a cidade'); document.getElementById('imp-cidade').focus(); return; }
+  salvarCidade(cidade);
+
+  const modo = getModoRotaSelecionado();
+  const pacotes = _xlsxPacotesTemp.pacotes;
+  const fileName = _xlsxPacotesTemp.fileName;
+
+  document.getElementById('btn-geocode').disabled = true;
+  document.getElementById('progress-area').style.display = 'block';
+  document.getElementById('preview-area').style.display = 'none';
+  document.getElementById('btn-abrir-mapa').style.display = 'none';
+
+  let geoSucesso = 0, geoFalha = 0;
+
+  for(let i=0; i<pacotes.length; i++){
+    const p = pacotes[i];
+    // Sempre IGNORA lat/lng do XLSX — geocodifica do zero
+    let query;
+    if(modo === 'cep' && p.cep){
+      query = p.cep + ', ' + cidade + ', Brasil';
+    } else {
+      // Modo rua_numero — usa rua + número + cidade
+      query = p.rua + (p.numero ? ', ' + p.numero : '') + ', ' + cidade + ', Brasil';
+    }
+    const resultado = await geocodificarEndereco(query);
+    if(resultado){
+      p.lat = resultado.lat; p.lng = resultado.lng;
+      geoSucesso++;
+    } else {
+      // Fallback: tenta só com a rua + cidade
+      const queryFallback = p.rua + ', ' + cidade + ', Brasil';
+      const fb = await geocodificarEndereco(queryFallback);
+      if(fb){ p.lat = fb.lat; p.lng = fb.lng; geoSucesso++; }
+      else geoFalha++;
+    }
+    const pct = Math.round(((i+1)/pacotes.length)*100);
+    document.getElementById('progress-fill').style.width = pct+'%';
+    document.getElementById('progress-label').textContent = (i+1)+' / '+pacotes.length+' — ✅ '+geoSucesso+' • ❌ '+geoFalha;
+    // Rate limit: 1 req/s para o Nominatim (apenas quando NÃO veio do cache)
+    if(!geoCache[norm(query)] || resultado === null){ await sleep(1100); }
+    else { await sleep(50); }
+  }
+
+  // Filtra pacotes geocodificados com sucesso
+  const pacotesGeo = pacotes.filter(p => p.lat !== null && p.lng !== null);
+  if(pacotesGeo.length === 0){
+    document.getElementById('progress-titulo').textContent = '❌ Nenhum endereço foi geocodificado';
+    document.getElementById('progress-label').textContent = 'Verifique a cidade e o formato dos endereços';
+    document.getElementById('btn-geocode').disabled = false;
+    return;
+  }
+
+  // Agrupa pacotes por chave (rua + número OU CEP), cada chave = 1 parada
+  const grupos = {};
+  for(const p of pacotesGeo){
+    const chave = (modo === 'cep' && p.cep) ? p.cep : (norm(p.rua) + '|' + (p.numero||'') + '|' + norm(p.bairro||''));
+    if(!grupos[chave]){
+      grupos[chave] = {
+        key: chave, rua: cap(p.rua), numero: p.numero, cidade: cidade,
+        bairro: p.bairro, cep: p.cep, lat: p.lat, lng: p.lng,
+        parada: null, monte: null, codigos: [],
+        temVolumos: false, status: 'pendente', pacotes: []
+      };
+    }
+    grupos[chave].codigos.push(p.codigo);
+    grupos[chave].pacotes.push(p);
+    if(p.tipoPacote === 'volumoso') grupos[chave].temVolumos = true;
+  }
+  const paradasRaw = Object.values(grupos);
+
+  // ── NEAREST NEIGHBOR a partir do ponto mais ao Oeste (ou GPS se disponível) ─
+  document.getElementById('progress-titulo').textContent = 'Calculando rota...';
+  document.getElementById('progress-label').textContent = 'Otimizando sequência de '+paradasRaw.length+' paradas';
+
+  let pontoInicial = null;
+  // Tenta usar GPS atual como ponto de partida
+  await new Promise((resolve)=>{
+    if(!navigator.geolocation){ resolve(); return; }
+    const t = setTimeout(()=>resolve(), 4000);
+    navigator.geolocation.getCurrentPosition(
+      pos => { clearTimeout(t); pontoInicial = { lat: pos.coords.latitude, lng: pos.coords.longitude }; resolve(); },
+      err => { clearTimeout(t); resolve(); },
+      { enableHighAccuracy: false, timeout: 4000, maximumAge: 60000 }
+    );
+  });
+
+  if(!pontoInicial){
+    // Sem GPS: começa do ponto médio dos pacotes (centroide)
+    const cLat = paradasRaw.reduce((s,p)=>s+p.lat, 0) / paradasRaw.length;
+    const cLng = paradasRaw.reduce((s,p)=>s+p.lng, 0) / paradasRaw.length;
+    pontoInicial = { lat: cLat, lng: cLng };
+  }
+
+  const paradas = nearestNeighbor(paradasRaw, pontoInicial);
+
+  // Atribui parada/monte
+  paradas.forEach((p, idx) => {
+    p.parada = idx + 1;
+    p.monte = Math.floor(idx/10) + 1;
+    // Atualiza pacotes
+    for(const pacote of p.pacotes){
+      pacote.paradaIdx = idx;
+      pacote.parada = p.parada;
+      pacote.monte = p.monte;
+    }
+  });
+
+  // Salva tudo
+  dadosRota = {
+    pacotes: paradas.flatMap(p => p.pacotes.map(pp => ({...pp, paradaIdx: p.parada-1}))),
+    paradas: paradas.map(p => ({
+      key: p.key, rua: p.rua, numero: p.numero, cidade: p.cidade,
+      bairro: p.bairro, cep: p.cep, lat: p.lat, lng: p.lng,
+      parada: p.parada, monte: p.monte, codigos: p.codigos,
+      temVolumos: p.temVolumos, status: 'pendente'
+    })),
+    cidade, arquivo: fileName, modoRota: modo, geocodificado: true,
+    criadoEm: new Date().toISOString()
+  };
+  salvarRota();
+
+  // Atualiza também tabelaCodigos (para o scanner classico funcionar)
+  tabelaCodigos = {};
+  for(const p of pacotesGeo){
+    tabelaCodigos[p.codigo] = { endereco: p.enderecoRaw, bairro: p.bairro||'' };
+  }
+  try{
+    localStorage.setItem('tabelaCodigos_v1', JSON.stringify(tabelaCodigos));
+    localStorage.setItem('nomeArquivoXlsx_v1', fileName);
+    nomeArquivoXlsx = fileName;
+  }catch(e){}
+  // Reset codigosAdicionados pra novo arquivo
+  codigosAdicionados = new Set();
+  localStorage.setItem('codigosAdicionados_v1', '[]');
+  calcularRuasAvulsas();
+
+  // Preview
+  document.getElementById('progress-area').style.display = 'none';
+  document.getElementById('preview-area').style.display = 'block';
+  document.getElementById('btn-abrir-mapa').style.display = 'block';
+  document.getElementById('preview-count').textContent = dadosRota.paradas.length;
+  document.getElementById('preview-list').innerHTML = dadosRota.paradas.map(p =>
+    '<div class="preview-item">'+
+    '<span class="preview-parada">P'+p.parada+'</span>'+
+    '<span class="preview-monte">M'+p.monte+'</span>'+
+    '<span class="preview-end">'+p.rua+(p.numero?', '+p.numero:'')+'</span>'+
+    '</div>'
+  ).join('');
+
+  if(geoFalha > 0){
+    toast('⚠️ '+geoFalha+' endereço(s) não geocodificado(s)');
+  } else {
+    toast('✅ Rota calculada — '+dadosRota.paradas.length+' paradas');
+  }
+  document.getElementById('btn-geocode').disabled = false;
+}
+
+// Nearest Neighbor — Haversine distance
+function distHaversine(lat1, lng1, lat2, lng2){
+  const R = 6371; // km
+  const toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2-lat1), dLng = toRad(lng2-lng1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function nearestNeighbor(paradas, inicio){
+  if(paradas.length === 0) return [];
+  const restantes = [...paradas];
+  const rota = [];
+  let atual = inicio;
+  while(restantes.length > 0){
+    let melhorIdx = 0, melhorDist = Infinity;
+    for(let i=0; i<restantes.length; i++){
+      const d = distHaversine(atual.lat, atual.lng, restantes[i].lat, restantes[i].lng);
+      if(d < melhorDist){ melhorDist = d; melhorIdx = i; }
+    }
+    const sel = restantes.splice(melhorIdx, 1)[0];
+    rota.push(sel);
+    atual = sel;
+  }
+  return rota;
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  MAPA — Leaflet + GPS + Navegação
+// ═══════════════════════════════════════════════════════════════════════
+function abrirMapa(){
+  ir('tela-mapa');
+  setTimeout(initMapa, 100);
+}
+function fecharMapa(){
+  if(gpsWatch !== null){ navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+  ir('tela-principal');
+}
+
+function initMapa(){
+  const semRotaMsg = document.getElementById('sem-rota-msg');
+  if(!dadosRota || !dadosRota.paradas || dadosRota.paradas.length === 0){
+    semRotaMsg.style.display = 'flex';
+    document.getElementById('nav-panel').classList.add('oculto');
+    return;
+  }
+  semRotaMsg.style.display = 'none';
+
+  if(!mapa){
+    // Centro inicial: primeira parada
+    const p0 = dadosRota.paradas[0];
+    mapa = L.map('map', { zoomControl: true }).setView([p0.lat, p0.lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(mapa);
+  } else {
+    // Já existe: invalidate size (em caso de tela escondida)
+    setTimeout(()=>mapa.invalidateSize(), 100);
+  }
+
+  desenharRota();
+  iniciarGPS();
+  atualizarNavParada();
+  document.getElementById('progresso-rota').style.display = 'block';
+  atualizarProgresso();
+}
+
+function desenharRota(){
+  // Remove marcadores antigos
+  paradaMarcadores.forEach(m => mapa.removeLayer(m));
+  paradaMarcadores = [];
+  if(routeLine){ mapa.removeLayer(routeLine); routeLine = null; }
+
+  // Desenha linha da rota (polyline na ordem das paradas)
+  const coords = dadosRota.paradas.map(p => [p.lat, p.lng]);
+  routeLine = L.polyline(coords, { color:'#FF6A00', weight: 3, opacity: 0.7, dashArray: '4,8' }).addTo(mapa);
+
+  // Cria marcadores
+  for(const p of dadosRota.paradas){
+    const cor = corParada(p);
+    const icon = L.divIcon({
+      className: '',
+      html: '<div class="parada-marker" style="'+cor.bg+'">'+p.parada+'</div>',
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    });
+    const marker = L.marker([p.lat, p.lng], { icon }).addTo(mapa);
+    marker.on('click', () => abrirPopupParada(p));
+    paradaMarcadores.push(marker);
+  }
+
+  // Ajusta zoom pra mostrar a rota inteira
+  if(coords.length > 0){
+    mapa.fitBounds(routeLine.getBounds(), { padding:[40, 40] });
+  }
+}
+
+function corParada(p){
+  // Convenção:
+  // pendente = azul
+  // tem volumoso + pendente = metade azul / metade laranja
+  // entregue = verde
+  // insucesso = vermelho
+  if(p.status === 'entregue') return { bg:'background:#00D97E' };
+  if(p.status === 'insucesso') return { bg:'background:#FF4757' };
+  if(p.temVolumos) return { bg:'background:linear-gradient(90deg,#4ECDC4 50%,#FF9A3C 50%)' };
+  return { bg:'background:#4ECDC4' };
+}
+
+function abrirPopupParada(p){
+  paradaAtual = p;
+  // Não chamar atualizarNavParada de novo, só abrir info
+  const tipo = p.temVolumos ? '🏋️ Tem volumoso' : '📦 Apenas pequenos';
+  const popup = L.popup()
+    .setLatLng([p.lat, p.lng])
+    .setContent(
+      '<div style="font-family:DM Sans,sans-serif;color:#111">'+
+      '<div style="font-weight:900;font-size:14px;margin-bottom:4px">Parada '+p.parada+' — Monte '+p.monte+'</div>'+
+      '<div style="font-size:13px;font-weight:600">'+p.rua+(p.numero?', '+p.numero:'')+'</div>'+
+      (p.bairro?'<div style="font-size:11px;color:#666">'+p.bairro+'</div>':'')+
+      '<div style="margin-top:4px;font-size:11px;color:#666">'+tipo+' • '+p.codigos.length+' pacote(s)</div>'+
+      '<div style="margin-top:6px;font-size:11px;font-weight:700;color:'+(p.status==='entregue'?'#00875A':p.status==='insucesso'?'#C53030':'#0066CC')+'">Status: '+(p.status==='entregue'?'✅ Entregue':p.status==='insucesso'?'❌ Insucesso':'⏳ Pendente')+'</div>'+
+      '<div style="margin-top:8px;display:flex;gap:4px">'+
+      '<button onclick="marcarStatusParada('+p.parada+',\'entregue\')" style="flex:1;background:#00D97E;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:800;cursor:pointer">✅ Entregue</button>'+
+      '<button onclick="marcarStatusParada('+p.parada+',\'insucesso\')" style="flex:1;background:#FF4757;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:800;cursor:pointer">❌ Insucesso</button>'+
+      '</div>'+
+      '</div>'
+    ).openOn(mapa);
+  atualizarNavParada(p);
+}
+
+function atualizarNavParada(forcaP){
+  // Encontra próxima parada pendente
+  let prox = forcaP;
+  if(!prox){
+    prox = dadosRota.paradas.find(p => p.status === 'pendente');
+  }
+  paradaAtual = prox;
+  const numEl = document.getElementById('nav-num');
+  const ruaEl = document.getElementById('nav-rua');
+  const distEl = document.getElementById('nav-dist');
+  const btnsEl = document.getElementById('nav-btns');
+
+  if(!prox){
+    numEl.textContent = '✅';
+    ruaEl.textContent = 'Rota concluída!';
+    distEl.textContent = 'Todas as paradas foram visitadas';
+    btnsEl.style.display = 'none';
+    return;
+  }
+  numEl.textContent = 'P'+prox.parada;
+  ruaEl.innerHTML = prox.rua+(prox.numero?', '+prox.numero:'')+' <span style="font-size:11px;color:var(--muted2);font-weight:700">Monte '+prox.monte+'</span>';
+  if(posicaoAtual){
+    const d = distHaversine(posicaoAtual.lat, posicaoAtual.lng, prox.lat, prox.lng);
+    distEl.textContent = formatarDistancia(d) + ' • ' + bearingToText(posicaoAtual, prox);
+  } else {
+    distEl.textContent = 'Aguardando GPS...';
+  }
+  btnsEl.style.display = 'grid';
+}
+
+function formatarDistancia(km){
+  if(km < 1) return Math.round(km*1000)+' m';
+  return km.toFixed(1)+' km';
+}
+
+function bearingToText(de, para){
+  const toRad = x => x*Math.PI/180;
+  const dLng = toRad(para.lng - de.lng);
+  const y = Math.sin(dLng) * Math.cos(toRad(para.lat));
+  const x = Math.cos(toRad(de.lat))*Math.sin(toRad(para.lat)) - Math.sin(toRad(de.lat))*Math.cos(toRad(para.lat))*Math.cos(dLng);
+  let brng = Math.atan2(y, x) * 180/Math.PI;
+  brng = (brng + 360) % 360;
+  if(brng < 22.5 || brng >= 337.5) return '⬆ Norte';
+  if(brng < 67.5) return '↗ Nordeste';
+  if(brng < 112.5) return '➡ Leste';
+  if(brng < 157.5) return '↘ Sudeste';
+  if(brng < 202.5) return '⬇ Sul';
+  if(brng < 247.5) return '↙ Sudoeste';
+  if(brng < 292.5) return '⬅ Oeste';
+  return '↖ Noroeste';
+}
+
+function iniciarGPS(){
+  if(!navigator.geolocation){ toast('❌ GPS não disponível'); return; }
+  if(gpsWatch !== null) return;
+  gpsWatch = navigator.geolocation.watchPosition(
+    pos => {
+      posicaoAtual = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+      atualizarGPSMarcador();
+      atualizarNavParada();
+      verificarChegada();
+      verificarOffRoute();
+    },
+    err => {
+      toast('⚠️ GPS: '+err.message);
+    },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+  );
+}
+
+function atualizarGPSMarcador(){
+  if(!mapa || !posicaoAtual) return;
+  if(gpsMarcador){
+    gpsMarcador.setLatLng([posicaoAtual.lat, posicaoAtual.lng]);
+  } else {
+    const icon = L.divIcon({
+      className: '',
+      html: '<div class="meu-gps"></div>',
+      iconSize: [20, 20], iconAnchor: [10, 10]
+    });
+    gpsMarcador = L.marker([posicaoAtual.lat, posicaoAtual.lng], { icon, zIndexOffset: 1000 }).addTo(mapa);
+  }
+}
+
+function centralizarGPS(){
+  if(!posicaoAtual){ toast('⚠️ Aguardando GPS...'); return; }
+  mapa.setView([posicaoAtual.lat, posicaoAtual.lng], 17);
+}
+
+let _ultimaInstrucaoTs = 0;
+let _ultimaDistInstrucao = null;
+
+function verificarChegada(){
+  if(!paradaAtual || !posicaoAtual) return;
+  const d = distHaversine(posicaoAtual.lat, posicaoAtual.lng, paradaAtual.lat, paradaAtual.lng);
+  // Instruções de voz baseadas em distância
+  const instEl = document.getElementById('nav-instrucao');
+  if(d < 0.03){ // menos de 30m
+    instEl.textContent = '🎯 Você chegou! ' + paradaAtual.rua + (paradaAtual.numero ? ', '+paradaAtual.numero : '');
+    instEl.style.display = 'block';
+    if(ultimaInstrucaoFalada !== 'chegou_'+paradaAtual.parada){
+      ultimaInstrucaoFalada = 'chegou_'+paradaAtual.parada;
+      falar('Você chegou na parada '+paradaAtual.parada+'. Monte '+paradaAtual.monte+'.', null);
+      if(navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+    }
+  } else if(d < 0.1){
+    instEl.textContent = '📍 '+formatarDistancia(d)+' até '+paradaAtual.rua+(paradaAtual.numero?', '+paradaAtual.numero:'');
+    instEl.style.display = 'block';
+    if(ultimaInstrucaoFalada !== 'perto_'+paradaAtual.parada){
+      ultimaInstrucaoFalada = 'perto_'+paradaAtual.parada;
+      falar('Aproximando da parada '+paradaAtual.parada+'.', null);
+    }
+  } else {
+    instEl.style.display = 'none';
+  }
+}
+
+function verificarOffRoute(){
+  // Se o usuário está muito longe da parada atual e da próxima, sugere recalcular
+  // Por simplicidade: alerta se >2km da parada atual
+  if(!paradaAtual || !posicaoAtual) return;
+  const d = distHaversine(posicaoAtual.lat, posicaoAtual.lng, paradaAtual.lat, paradaAtual.lng);
+  if(d > 5 && Date.now() - _ultimaInstrucaoTs > 60000){
+    _ultimaInstrucaoTs = Date.now();
+    toast('⚠️ Você está longe da próxima parada ('+formatarDistancia(d)+')');
+  }
+}
+
+function marcarStatus(status){
+  if(!paradaAtual){ toast('⚠️ Nenhuma parada selecionada'); return; }
+  marcarStatusParada(paradaAtual.parada, status);
+}
+
+function marcarStatusParada(numParada, status){
+  const p = dadosRota.paradas.find(p => p.parada === numParada);
+  if(!p) return;
+  p.status = status;
+  salvarRota();
+  desenharRota();
+  ultimaInstrucaoFalada = null; // reset pra falar próxima
+  if(status === 'entregue'){
+    falar('Parada '+p.parada+' marcada como entregue.', null);
+    toast('✅ Parada '+p.parada+' entregue');
+  } else {
+    falar('Parada '+p.parada+' marcada como insucesso.', null);
+    toast('❌ Parada '+p.parada+' insucesso');
+  }
+  // Avança pra próxima pendente
+  const prox = dadosRota.paradas.find(p => p.status === 'pendente');
+  if(prox){
+    atualizarNavParada(prox);
+    setTimeout(()=>{
+      if(prox.lat && prox.lng){
+        mapa.flyTo([prox.lat, prox.lng], Math.max(mapa.getZoom(), 16));
+        // Fala próxima parada
+        setTimeout(()=>{
+          falar('Próxima: parada '+prox.parada+'. '+prox.rua+(prox.numero?', número '+prox.numero:'')+'. Monte '+prox.monte+'.', null);
+        }, 1500);
+      }
+    }, 400);
+  } else {
+    atualizarNavParada();
+    falar('Rota concluída! Todas as paradas foram visitadas.', null);
+  }
+  atualizarProgresso();
+  if(mapa) mapa.closePopup();
+}
+
+function atualizarProgresso(){
+  if(!dadosRota || !dadosRota.paradas) return;
+  const total = dadosRota.paradas.length;
+  const feitas = dadosRota.paradas.filter(p => p.status === 'entregue' || p.status === 'insucesso').length;
+  const entregues = dadosRota.paradas.filter(p => p.status === 'entregue').length;
+  const insucessos = dadosRota.paradas.filter(p => p.status === 'insucesso').length;
+  const pct = total > 0 ? Math.round((feitas/total)*100) : 0;
+  document.getElementById('progresso-fill').style.width = pct+'%';
+  document.getElementById('progresso-txt').textContent = feitas+'/'+total+' • ✅ '+entregues+' • ❌ '+insucessos+' • '+pct+'%';
+}
+
+function toggleNavPanel(){
+  document.getElementById('nav-panel').classList.toggle('oculto');
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+//  ASSISTENTE DE VOZ — Consulta sobre montes
+// ═══════════════════════════════════════════════════════════════════════
+let _consultaRec = null;
+let _consultaAtiva = false;
+
+function toggleConsultaVoz(){
+  if(_consultaAtiva) pararConsultaVoz();
+  else iniciarConsultaVoz();
+}
+function iniciarConsultaVoz(){
+  if(!SR){ toast('Use Google Chrome para usar o microfone'); return; }
+  _consultaAtiva = true;
+  document.getElementById('consulta-icon').textContent = '🔴';
+  document.getElementById('consulta-label').textContent = 'Ouvindo...';
+  document.getElementById('consulta-sub').textContent = 'Fale agora';
+  _consultaRec = new SR();
+  _consultaRec.lang = 'pt-BR'; _consultaRec.continuous = false;
+  _consultaRec.interimResults = false; _consultaRec.maxAlternatives = 1;
+  _consultaRec.onresult = (e) => {
+    const txt = e.results[0][0].transcript.trim();
+    pararConsultaVoz();
+    processarConsultaVoz(txt);
+  };
+  _consultaRec.onerror = () => pararConsultaVoz();
+  _consultaRec.onend = () => { if(_consultaAtiva) pararConsultaVoz(); };
+  try{ _consultaRec.start(); }catch(e){ pararConsultaVoz(); }
+}
+function pararConsultaVoz(){
+  _consultaAtiva = false;
+  if(_consultaRec){
+    _consultaRec.onresult = null; _consultaRec.onerror = null; _consultaRec.onend = null;
+    try{ _consultaRec.abort(); }catch(e){}
+    _consultaRec = null;
+  }
+  document.getElementById('consulta-icon').textContent = '🎤';
+  document.getElementById('consulta-label').textContent = 'Toque para perguntar';
+  document.getElementById('consulta-sub').textContent = 'Fale o nome da rua';
+}
+
+function extrairRuaDaConsulta(txt){
+  let t = txt.toLowerCase().trim();
+  const remover = [
+    'qual o número das casas que tem volumoso na','qual numero das casas que tem volumoso na',
+    'quais os números das casas de volumoso da','quais os numeros das casas de volumoso da',
+    'qual o numero das casas de volumoso da','quais as casas de volumoso da',
+    'quais casas tem volumoso na','quais casas têm volumoso na',
+    'numero das casas com volumoso na','número das casas com volumoso na',
+    'tem volumoso na','tem volumoso em','volumosos estão na','volumosos estão em',
+    'volumoso da','volumoso de','volumoso na','volumoso em',
+    'em qual monte está a','em qual monte esta a','em qual monte fica a',
+    'em qual monte está','em qual monte esta','em qual monte fica',
+    'qual o monte da','qual o monte de','qual o monte do',
+    'qual monte da','qual monte de','qual monte do','qual monte',
+    'em que monte está a','em que monte esta a',
+    'em que monte está','em que monte esta',
+    'aonde fica a','aonde fica','onde fica a','onde fica',
+    'onde está a','onde esta a','onde está','onde esta',
+    'me fala da','me fala sobre','me conta da',
+    'informações sobre','informacoes sobre','localizar','localiza',
+  ];
+  for(const r of remover) t = t.split(r).join(' ').trim();
+  t = t.replace(/^(a |o |da |do |de |na |no |em |das |dos |as |os )+/, '').trim();
+  t = t.replace(/[?!.]+$/, '').trim();
+  return t;
+}
+function isConsultaVolumo(txt){
+  const t = txt.toLowerCase();
+  return t.includes('volumoso') || t.includes('volumosos') ||
+         t.includes('número') || t.includes('numero') ||
+         t.includes('casa') || t.includes('casas');
+}
+
+function processarConsultaVoz(pergunta){
+  const textoEl = document.getElementById('consulta-texto');
+  const ruaQuery = extrairRuaDaConsulta(pergunta);
+  const querSaberCasas = isConsultaVolumo(pergunta);
+  textoEl.innerHTML = '<span style="color:var(--muted2);font-size:12px">Você perguntou: "'+pergunta+'"</span><br><br>';
+
+  if(!ruaQuery || ruaQuery.length < 2){
+    const r = 'Não entendi a rua. Tente: "Em qual monte está a Rua X?"';
+    textoEl.innerHTML += r; falar(r, null); return;
+  }
+
+  if(monteAvulsos && monteAvulsos.ruas && monteAvulsos.ruas.length > 0){
+    const ruaAv = monteAvulsos.ruas.find(r => similar(norm(r), norm(ruaQuery)) >= 0.68);
+    if(ruaAv){
+      const nAv = numAvulsosAtual();
+      const v = monteAvulsos.volumosos||0;
+      const ns = (monteAvulsos.numerosVol||[]).filter(Boolean);
+      let html = '<b>'+ruaAv+'</b> é <b style="color:var(--amarelo)">pacote avulso</b> — Monte '+nAv+'.';
+      let fala = ruaAv+' é pacote avulso.';
+      if(querSaberCasas && v > 0 && ns.length > 0){
+        html += '<br>🏠 Casas com volumoso: <b>'+ns.join(', ')+'</b>';
+        fala += ' As casas com volumoso são: '+ns.join(', ')+'.';
+      } else if(querSaberCasas && v > 0){
+        html += '<br>🏋️ Tem volumoso mas sem número de casa cadastrado.';
+        fala += ' Tem volumoso mas sem número de casa cadastrado.';
+      } else if(querSaberCasas && v === 0){
+        html += '<br>Não tem volumoso nessa rua.';
+        fala += ' Não tem volumoso nessa rua.';
+      }
+      textoEl.innerHTML += html; falar(fala, null); return;
+    }
+  }
+
+  const busca = buscarRuaFuzzy(ruaQuery);
+  if(busca){
+    const m = busca.monte;
+    const p = m.pequenos||0, v = m.volumosos||0;
+    const ns = (m.numerosVol||[]).filter(Boolean);
+    if(querSaberCasas){
+      if(v > 0 && ns.length > 0){
+        textoEl.innerHTML += '<b>'+m.rua+'</b> — Monte '+m.num+'<br>🏠 Casas com volumoso: <b>'+ns.join(' · ')+'</b>';
+        falar(m.rua+'. As casas com volumoso são: '+ns.join(', ')+'.', null);
+      } else if(v > 0){
+        textoEl.innerHTML += '<b>'+m.rua+'</b> — Monte '+m.num+'<br>🏋️ Tem volumoso mas sem número de casa cadastrado.';
+        falar(m.rua+'. Tem volumoso mas sem número de casa cadastrado.', null);
+      } else {
+        textoEl.innerHTML += '<b>'+m.rua+'</b> — Monte '+m.num+'<br>Não tem volumoso nessa rua.';
+        falar(m.rua+'. Não tem volumoso nessa rua.', null);
+      }
+      return;
+    }
+    let html = '<b>'+m.rua+'</b> está no <b style="color:var(--azul)">Monte '+m.num+'</b>.<br>';
+    let fala = m.rua+' está no Monte '+m.num+'. ';
+    html += '📦 '+p+' pequeno'+(p!==1?'s':'')+' &nbsp;|&nbsp; 🏋️ '+v+' volumoso'+(v!==1?'s':'');
+    fala += p+' pacote'+(p!==1?'s':'')+' pequeno'+(p!==1?'s':'')+' e '+v+' volumoso'+(v!==1?'s':'')+'.';
+    textoEl.innerHTML += html; falar(fala, null);
+  } else {
+    const r = 'Rua "'+ruaQuery+'" não encontrada nos montes.';
+    textoEl.innerHTML += r;
+    falar('Rua não encontrada nos montes.', null);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  INICIALIZAÇÃO
+// ═══════════════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  // Restaura cidade salva
+  const inpCidade = document.getElementById('imp-cidade');
+  if(inpCidade) inpCidade.value = cidadePadrao || '';
+  atualizarHomeBadge();
+});
+
+</script>
+</body>
+</html>
